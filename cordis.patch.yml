@@ -1,0 +1,8 @@
+- insert:
+    - id: dsh-wsl
+      name: '@muou000/dsh-wsl'
+      config:
+        terminal: true
+        write: true
+        paths: true
+        remote: false

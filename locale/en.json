@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WSL workspace",
+    "description": "Provides WSL workspace browsing, WSL-aware user terminals, UNC path repair and Windows filesystem integrations for DSH."
+  }
+}

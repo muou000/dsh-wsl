@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "WSL 工作区",
+    "description": "提供 WSL 工作区浏览、WSL 终端、UNC 路径修复和 Windows 文件系统集成。"
+  }
+}
