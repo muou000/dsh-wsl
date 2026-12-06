@@ -21,6 +21,10 @@ export function createWslClient(require) {
       recent: '最近的 WSL 位置',
       wslTitle: '选择 WSL 目录',
       distro: '发行版',
+      chooseDistro: '选择 WSL 发行版',
+      retry: '重试',
+      go: '前往',
+      selectFolder: '选择此文件夹',
       editPath: '编辑路径',
       back: '返回',
       showHidden: '显示隐藏文件',
@@ -56,6 +60,10 @@ export function createWslClient(require) {
       recent: 'Recent WSL locations',
       wslTitle: 'Select WSL directory',
       distro: 'Distribution',
+      chooseDistro: 'Choose a WSL distribution',
+      retry: 'Retry',
+      go: 'Go',
+      selectFolder: 'Select this folder',
       editPath: 'Edit path',
       back: 'Back',
       showHidden: 'Show hidden files',
@@ -155,6 +163,16 @@ export function createWslClient(require) {
 .dwf-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover)}
 .dwf-btn-outline{border:.5px solid var(--dsw-alias-border-l3)}
 .dwf-btn-outline:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
+.dwf-inline{display:flex;flex-direction:column;gap:8px;min-width:0}
+.dwf-inline .dwf-select{max-width:100%;align-self:flex-start}
+.dwf-inline .dwf-crumbbar{margin-left:0}
+.dwf-inline .dwf-content{padding:0}
+.dwf-inline .dwf-column{flex:0 1 auto;max-height:clamp(100px,26dvh,220px);padding-right:0}
+.dwf-inline .dwf-float{bottom:0;right:0}
+.dwf-inline .dwf-foot{border:0;padding:0}
+.dwf-inline .dwf-unc{flex:none}
+.dwf-inline .dwf-btn{min-width:0;min-height:32px;height:auto;padding:5px 12px}
+.dwf-inline .dwf-retry{align-self:flex-start}
 `
 
     // ── glyphs (original artwork, 16px grid, currentColor) ─────────────────────────
@@ -217,8 +235,8 @@ export function createWslClient(require) {
     async function requestJson(url, init) {
       let response
       try {
-        const send = globalThis.__DSH_TRANSPORT__?.fetch ?? ((url, init) => globalThis.fetch(url, init))
-        response = await send(url, init)
+        const transport = globalThis.__DSH_TRANSPORT__
+        response = await (transport?.fetch ? transport.fetch(url, init) : globalThis.fetch(url, init))
       } catch (error) {
         if (error && error.name === 'AbortError') throw error
         throw Object.assign(new Error(String((error && error.message) || error)), { code: 'network' })
@@ -325,7 +343,7 @@ export function createWslClient(require) {
         h(PickerFlow, { key: request.token, request, t: props.tf, picker: props.picker }))
     }
 
-    function PickerFlow({ request, t, picker, initialView = 'choose' }) {
+    function PickerFlow({ request, t, picker, initialView = 'choose', inline = false }) {
       const [view, setView] = React.useState(initialView)
       const [nativeError, setNativeError] = React.useState(null)
       const [picking, setPicking] = React.useState(false)
@@ -377,7 +395,7 @@ export function createWslClient(require) {
       // The native chooser is a separate window, exactly as with DSH's own button.
       if (view === 'native') return null
       if (view === 'windows') return h(WslBrowser, { t, busy, hostPicker: picker, onBack: () => setView('choose'), onCancel: cancel, onPick: (_, path) => owner.current.onPicked(path) })
-      if (view === 'wsl') return h(WslBrowser, { t, busy, pickError: pickError ? describeError(t, pickError) : null, onBack: initialView === 'wsl' ? owner.current.onBack : () => { setPickError(null); setView('choose') }, onCancel: cancel, onPick: pickWsl })
+      if (view === 'wsl') return h(WslBrowser, { t, busy, inline, picking, onNavigate: () => setPickError(null), pickError: pickError ? describeError(t, pickError) : null, onBack: initialView === 'wsl' ? owner.current.onBack : () => { setPickError(null); setView('choose') }, onCancel: cancel, onPick: pickWsl })
       return h(ChooseDialog, { t, busy, nativeError: errorText, onWindows: pickWindows, onWsl: () => { setPickError(null); setView('wsl') }, onRecent: pickWsl, onCancel: cancel })
     }
 
@@ -385,7 +403,7 @@ export function createWslClient(require) {
       const owner = React.useRef(props)
       owner.current = props
       const request = React.useMemo(() => ({ token: ++requestSeq, busy: false, owner }), [])
-      return h(React.Fragment, null, h('style', null, CSS), h(PickerFlow, { request, t: props.t, picker: { kind: 'browse' }, initialView: 'wsl' }))
+      return h(React.Fragment, null, h('style', null, CSS), h(PickerFlow, { request, t: props.t, picker: { kind: 'browse' }, initialView: 'wsl', inline: props.inline }))
     }
     WslProvider.selfFramed = true
 
@@ -440,14 +458,17 @@ export function createWslClient(require) {
         ? listing : null
     }
 
-    function WslBrowser({ t, busy, pickError, onBack, onCancel, onPick, hostPicker }) {
+    function WslBrowser({ t, busy, picking, pickError, onBack, onCancel, onNavigate, onPick, hostPicker, inline }) {
       const cardRef = React.useRef(null)
       const listRef = React.useRef(null)
+      const editButton = React.useRef(null)
+      const restorePathFocus = React.useRef(false)
+      const retry = React.useRef(null)
       const [folderName, setFolderName] = React.useState(null)
       const [distros, setDistros] = React.useState(hostPicker ? [{ name: 'Windows' }] : cache.distros)
-      const [distro, setDistro] = React.useState(() => (hostPicker ? 'Windows' : (cache.distros ? preferredDistro(cache.distros) : '')))
+      const [distro, setDistro] = React.useState(() => (hostPicker ? 'Windows' : (!inline && cache.distros ? preferredDistro(cache.distros) : '')))
       const [listing, setListing] = React.useState(() => {
-        if (hostPicker || !cache.distros) return null
+        if (inline || hostPicker || !cache.distros) return null
         const d = preferredDistro(cache.distros)
         const home = cache.homes.get(d)
         return home === undefined ? null : cache.lists.get(listKey(d, home)) ?? null
@@ -458,12 +479,25 @@ export function createWslClient(require) {
       const [editing, setEditing] = React.useState(null) // draft path while the path editor is open
       const inflight = React.useRef(null)
 
-      const begin = () => {
+      React.useEffect(() => {
+        if (editing !== null || !restorePathFocus.current) return
+        restorePathFocus.current = false
+        editButton.current?.focus()
+      }, [editing])
+
+      const closePathEditor = () => {
+        if (inline) restorePathFocus.current = true
+        setEditing(null)
+      }
+
+      const begin = (retryAction) => {
         inflight.current?.abort()
         const controller = new AbortController()
         inflight.current = controller
+        retry.current = retryAction
         setLoading(true)
         setError(null)
+        onNavigate?.()
         return controller
       }
       const settle = (controller, reason) => {
@@ -477,7 +511,7 @@ export function createWslClient(require) {
         setEditing(null)
         const cached = !hostPicker && cache.lists.get(listKey(name, target))
         if (cached) { setListing(cached); listRef.current?.scrollTo?.(0, 0) }
-        const controller = begin()
+        const controller = begin(() => navigate(name, target))
         const pending = hostPicker
           ? hostPicker.list(target, controller.signal).then(result => ({ ...result, distro: name, target: result.path }))
           : fetchList(name, target, controller.signal)
@@ -495,22 +529,27 @@ export function createWslClient(require) {
         }, (reason) => { if (!controller.signal.aborted) navigate(name, '/'); else settle(controller, reason) })
       }
 
-      React.useEffect(() => {
-        cardRef.current?.focus()
-        if (hostPicker) {
-          navigate('Windows', undefined)
-          return () => inflight.current?.abort()
-        }
-        const controller = begin()
+      const loadDistros = () => {
+        const controller = begin(loadDistros)
         fetchDistros(controller.signal).then((list) => {
           if (controller.signal.aborted) return
           setDistros(list)
-          if (list.length === 0) { settle(controller); return }
+          if (inline || list.length === 0) { settle(controller); return }
           const initial = preferredDistro(list)
           setDistro(initial)
           if (listing !== null && listing.distro === initial) navigate(initial, listing.path)
           else goHome(initial)
-        }, (reason) => { setDistros((current) => current ?? []); settle(controller, reason) })
+        }, (reason) => {
+          if (controller.signal.aborted) return
+          setDistros((current) => current ?? [])
+          settle(controller, reason)
+        })
+      }
+
+      React.useEffect(() => {
+        if (!inline) cardRef.current?.focus()
+        if (hostPicker) navigate('Windows', undefined)
+        else loadDistros()
         return () => inflight.current?.abort()
       }, [])
 
@@ -528,7 +567,7 @@ export function createWslClient(require) {
 
       const submitPath = () => {
         const target = (editing ?? '').trim()
-        setEditing(null)
+        closePathEditor()
         if (target) navigate(distro, hostPicker || target.startsWith('/') ? target : `/${target}`)
       }
 
@@ -542,7 +581,7 @@ export function createWslClient(require) {
       }
 
       let body
-      if (distros === null || (loading && current === null)) body = h('div', { className: 'dwf-status' }, t('loading'))
+      if (distros === null || (loading && current === null)) body = h('div', { className: 'dwf-status', role: 'status' }, t('loading'))
       else if (distros.length === 0 && !error) body = h('div', { className: 'dwf-status' }, t('noDistro'))
       else if (current === null) body = null
       else if (entries.length === 0) body = h('div', { className: 'dwf-status' }, t('empty'))
@@ -569,123 +608,132 @@ export function createWslClient(require) {
         else if (editing !== null) { setEditing(null); cardRef.current?.focus() } else onCancel()
       })
 
+      const distroSelect = hostPicker ? null : h('select', {
+        className: 'dwf-select', value: distro, 'aria-label': t('distro'), title: t('distro'),
+        disabled: busy || !distros?.length || (inline && !distro && loading),
+        onChange: (event) => changeDistro(event.target.value),
+      }, inline && h('option', { value: '', disabled: true }, t('chooseDistro')),
+      (distros || []).map((d) => h('option', { key: d.name, value: d.name }, d.name)))
+
+      const pathControl = editing !== null
+        ? h('form', { className: 'dwf-crumbbar', onSubmit: event => { event.preventDefault(); if (!busy) submitPath() } },
+          h('input', {
+            className: 'dwf-pathinput', value: editing, spellCheck: false, autoFocus: true, 'aria-label': t('editPath'),
+            onChange: event => setEditing(event.target.value),
+            onKeyDown: event => {
+              if (inline && event.key === 'Escape') {
+                event.preventDefault()
+                event.stopPropagation()
+                closePathEditor()
+              }
+            },
+          }),
+          inline ? h('button', { type: 'submit', className: 'dwf-btn dwf-btn-outline', disabled: busy || !editing.trim() }, t('go')) : null,
+          inline ? h('button', { type: 'button', className: 'dwf-btn', onClick: closePathEditor }, t('cancel')) : null)
+        : h('div', { className: 'dwf-crumbbar' },
+          crumbs,
+          h('button', {
+            ref: editButton, type: 'button', className: 'dwf-editzone', 'aria-label': t('editPath'), title: t('editPath'),
+            disabled: busy || !distro,
+            onClick: () => setEditing(hostPicker ? (current?.path ?? '') : (current === null || current.path === '/' ? '/' : `${current.path}/`)),
+          }, IconEdit(14)))
+
+      const results = h('div', { className: 'dwf-content' },
+        error ? h('div', { className: 'dwf-error', role: 'alert' }, describeError(t, error)) : null,
+        pickError ? h('div', { className: 'dwf-error', role: 'alert' }, pickError) : null,
+        h('div', { ref: listRef, className: 'dwf-column', 'aria-busy': loading }, body),
+        current && current.truncated ? h('div', { className: 'dwf-status' }, t('truncated', { count: current.entries.length })) : null,
+        loading && current !== null ? h('div', { className: 'dwf-float', role: 'status' }, t('loading')) : null)
+
+      const actions = h('div', { className: 'dwf-foot' },
+        h('button', {
+          type: 'button', className: 'dwf-toggle', 'aria-pressed': showHidden,
+          onClick: () => setShowHidden((value) => !value),
+        }, showHidden ? IconCheck(14) : null, t('showHidden')),
+        hostPicker && current ? (folderName === null
+          ? h('button', { type: 'button', className: 'dwf-btn dwf-btn-outline', disabled: busy || loading, onClick: () => setFolderName('') }, t('newFolder'))
+          : h('form', { onSubmit: event => { event.preventDefault(); createFolder() } },
+            h('input', { autoFocus: true, 'aria-label': t('folderName'), value: folderName, onChange: event => setFolderName(event.target.value) }),
+            h('button', { type: 'submit', className: 'dwf-btn dwf-btn-outline', disabled: busy || loading || !folderName.trim() }, t('newFolder')))) : null,
+        inline ? null : h('span', { className: 'dwf-gap' }),
+        !inline && current ? h('span', { className: 'dwf-unc', title: current.target ?? current.unc }, busy ? t('adding') : (current.target ?? current.unc)) : null,
+        inline ? h('span', { className: 'dwf-gap' }) : h('button', { type: 'button', className: 'dwf-btn dwf-btn-outline', onClick: onCancel, disabled: busy }, t('cancel')),
+        h('button', {
+          type: 'button', className: 'dwf-btn dwf-btn-primary', disabled: !selected,
+          onClick: () => selected && onPick(selected.distro, selected.path),
+        }, t(inline ? 'selectFolder' : 'open')))
+
+      if (inline) return h('div', { className: 'dwf-inline' },
+        distros?.length ? distroSelect : null,
+        distro ? pathControl : null,
+        results,
+        !loading && (error || !distros?.length) && distros !== null ? h('button', {
+          type: 'button', className: 'dwf-btn dwf-btn-outline dwf-retry', onClick: error ? retry.current ?? loadDistros : loadDistros, disabled: busy,
+        }, t('retry')) : null,
+        current ? h('span', { className: 'dwf-unc', title: current.path }, current.path) : null,
+        picking ? h('div', { className: 'dwf-status', role: 'status' }, t('adding')) : null,
+        distro ? actions : null)
+
       return h(Frame, { className: 'dwf-browser', cardRef, label: t(hostPicker ? 'windows' : 'wslTitle'), onDismiss: onCancel, onKeyDown },
         h('div', { className: 'dwf-bhead' },
           h('div', { className: 'dwf-titlerow' },
             h('button', { type: 'button', className: 'dwf-iconbtn', 'aria-label': t('back'), title: t('back'), onClick: onBack, disabled: busy }, IconBack()),
             h('h2', { className: 'dwf-title' }, t(hostPicker ? 'windows' : 'wslTitle')),
-            hostPicker ? null : h('select', {
-              className: 'dwf-select', value: distro, 'aria-label': t('distro'), title: t('distro'),
-              disabled: busy || !distros || distros.length === 0,
-              onChange: (event) => changeDistro(event.target.value),
-            }, (distros || []).map((d) => h('option', { key: d.name, value: d.name }, d.name))),
+            distroSelect,
             h('button', { type: 'button', className: 'dwf-iconbtn', 'aria-label': t('close'), title: t('close'), onClick: onCancel, disabled: busy }, IconClose())),
-          h('div', { className: 'dwf-crumbbar' },
-            editing !== null
-              ? h('input', {
-                className: 'dwf-pathinput', value: editing, spellCheck: false, autoFocus: true, 'aria-label': t('editPath'),
-                onChange: (event) => setEditing(event.target.value),
-                onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); submitPath() } },
-              })
-              : h(React.Fragment, null,
-                crumbs,
-                h('button', {
-                  type: 'button', className: 'dwf-editzone', 'aria-label': t('editPath'), title: t('editPath'),
-                  disabled: busy || !distro,
-                  onClick: () => setEditing(hostPicker ? (current?.path ?? '') : (current === null || current.path === '/' ? '/' : `${current.path}/`)),
-                }, IconEdit(14)))),
+          pathControl,
           h('p', { className: 'dwf-hint' }, t('browseHint'))),
-        h('div', { className: 'dwf-content' },
-          error ? h('div', { className: 'dwf-error', role: 'alert' }, describeError(t, error)) : null,
-          pickError ? h('div', { className: 'dwf-error', role: 'alert' }, pickError) : null,
-          h('div', { ref: listRef, className: 'dwf-column', role: 'list', 'aria-busy': loading }, body),
-          current && current.truncated ? h('div', { className: 'dwf-status' }, t('truncated', { count: current.entries.length })) : null,
-          loading && current !== null ? h('div', { className: 'dwf-float', role: 'status' }, t('loading')) : null),
-        h('div', { className: 'dwf-foot' },
-          h('button', {
-            type: 'button', className: 'dwf-toggle', 'aria-pressed': showHidden,
-            onClick: () => setShowHidden((value) => !value),
-          }, showHidden ? IconCheck(14) : null, t('showHidden')),
-          hostPicker && current ? (folderName === null
-            ? h('button', { type: 'button', className: 'dwf-btn dwf-btn-outline', disabled: busy || loading, onClick: () => setFolderName('') }, t('newFolder'))
-            : h('form', { onSubmit: event => { event.preventDefault(); createFolder() } },
-              h('input', { autoFocus: true, 'aria-label': t('folderName'), value: folderName, onChange: event => setFolderName(event.target.value) }),
-              h('button', { type: 'submit', className: 'dwf-btn dwf-btn-outline', disabled: busy || loading || !folderName.trim() }, t('newFolder')))) : null,
-          h('span', { className: 'dwf-gap' }),
-          current ? h('span', { className: 'dwf-unc', title: current.target ?? current.unc }, busy ? t('adding') : (current.target ?? current.unc)) : null,
-          h('button', { type: 'button', className: 'dwf-btn dwf-btn-outline', onClick: onCancel, disabled: busy }, t('cancel')),
-          h('button', {
-            type: 'button', className: 'dwf-btn dwf-btn-primary', disabled: !selected,
-            onClick: () => selected && onPick(selected.distro, selected.path),
-          }, t('open'))))
+        results, actions)
     }
 
     return {
       selectionToOpen,
-      inject: ['locale', 'uiWorkspace', 'remoteAccess'],
-      apply(ctx, options = {}) {
-        const chooserService = options.workspaceChooser
+      inject: ['locale', 'remoteAccess', 'workspaceChooser'],
+      apply(ctx) {
+        const chooser = ctx.workspaceChooser
         const tf = ctx.locale.bind(NS)
-        ctx.effect(() => {
-          const zhDispose = ctx.locale.register(NS, 'zh', zh)
-          try {
-            const enDispose = ctx.locale.register(NS, 'en', en)
-            return () => { enDispose(); zhDispose() }
-          } catch (error) { zhDispose(); throw error }
-        }, 'dsh-ssh: WSL dictionaries')
-        const setup = () => {
-          const life = new AbortController()
-          let activeMode
+        ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'WSL chooser dictionaries')
+        const render = props => h(WslProvider, { ...props, t: tf })
+        render.selfFramed = true
+        const renderInline = props => h(WslProvider, { ...props, t: tf, inline: true })
+
+        ctx.remoteAccess.whenAccess('directoryPicker/pick', () => {
+          const lifetime = new AbortController()
           let registration
-          let checking
-          const clear = () => {
-            registration?.()
-            registration = undefined
-            activeMode = undefined
-            cache.distros = null; cache.homes.clear(); cache.lists.clear()
-          }
-          const mount = kind => {
-            const chooser = chooserService || ctx.workspaceChooser
-            if (!chooser || typeof chooser.register !== 'function') return false
-            const render = props => h(WslProvider, { ...props, t: tf })
-            render.selfFramed = true
+          let checking = false
+
+          // The Host may be Linux or refuse this Peer. Its own folder picker is
+          // independent of the WSL routes, so only the WSL capability matters here.
+          const recheck = async () => {
+            if (lifetime.signal.aborted || registration || checking) return
+            checking = true
             try {
-              registration = chooser.register({ id: 'wsl', label: () => tf('wsl'), icon: '▣', render, order: 10, selfFramed: true })
-              activeMode = kind
-              return true
+              const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(5000)])
+              const result = await getJson('capabilities', {}, signal).catch(() => null)
+              if (signal.aborted || result?.wsl !== true) return
+              registration = chooser.register({
+                id: 'wsl', label: () => tf('wsl'), description: tf('wslDesc'), icon: '▣',
+                order: 10, render, renderInline, selfFramed: true,
+              })
             } catch (error) {
-              ctx.logger?.warn?.('dsh-ssh: WSL chooser registration failed', error)
-              return false
+              ctx.logger('dsh-wsl').warn('Could not register the WSL workspace provider', error)
+            } finally {
+              checking = false
             }
           }
-          // HTTP, Desktop and mounts behind a prefix use the same document-relative address.
-          // The Host may be Linux, disabled, an older version, or unavailable to this Peer.
-          const recheck = () => {
-            if (life.signal.aborted) return Promise.resolve(false)
-            if (checking) return checking
-            checking = getJson('capabilities', {}, AbortSignal.any([life.signal, AbortSignal.timeout(5000)])).then(value =>
-              value.wsl === true && ['native', 'browse'].includes(value.picker) ? value.picker : undefined,
-              () => undefined).then(mode => {
-              if (life.signal.aborted) return false
-              if (mode !== activeMode) {
-                clear()
-                if (mode) mount(mode)
-              }
-              return !!mode && activeMode === mode
-            }).finally(() => { checking = undefined })
-            return checking
-          }
-          const onFocus = () => { void recheck().catch(error => ctx.logger?.warn?.('dsh-ssh: WSL picker capability check failed', error)) }
-          const reset = ctx.on?.('connection/reset', onFocus) || (() => {})
-          if (typeof window !== 'undefined') window.addEventListener('focus', onFocus)
-          onFocus()
+          const reset = ctx.on('connection/reset', recheck)
+          if (typeof window !== 'undefined') window.addEventListener('focus', recheck)
+          void recheck()
           return () => {
-            life.abort(); reset(); if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus); clear()
+            lifetime.abort()
+            reset()
+            if (typeof window !== 'undefined') window.removeEventListener('focus', recheck)
+            registration?.()
+            cache.distros = null
+            cache.homes.clear()
+            cache.lists.clear()
           }
-        }
-        const guard = ctx.remoteAccess?.whenAccess
-        if (typeof guard === 'function') guard.call(ctx.remoteAccess, 'directoryPicker/pick', setup)
-        else ctx.effect?.(setup, 'dsh-ssh: WSL chooser lifetime')
+        })
       },
     }
 }
