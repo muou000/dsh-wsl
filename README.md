@@ -1,16 +1,42 @@
-# @muou000/dsh-wsl
+# DSH WSL 工作区
 
-WSL workspace picker, WSL-aware user terminals, UNC path repair and Windows filesystem publication support for DeepSeek Harness.
+`@muou000/dsh-wsl` 让 Windows 上的 DeepSeek Harness（DSH）直接打开 WSL 发行版中的项目。在 **添加工作区** 中选好 Linux 目录后，从该工作区打开的用户终端会进入所选发行版和目录。[npm 包](https://www.npmjs.com/package/@muou000/dsh-wsl)
 
-The package registers WSL Host routes on Windows and contributes the WSL provider to `@muou000/dsh-workspace-chooser`.
+## 安装并打开第一个项目
 
-## Release
+1. 在**运行 DSH Host 的 Windows 机器**上打开 PowerShell，运行 `wsl.exe --list --verbose`，确认列表中有目标发行版，例如 `Ubuntu`。
+2. 在 DSH **插件 → 添加插件** 中先安装并启用 `@muou000/dsh-workspace-chooser`，再安装并启用 `@muou000/dsh-wsl`。已经启用选择器时只需添加 WSL 插件。[选择器安装说明](https://github.com/muou000/dsh-workspace-chooser#readme)
+3. 打开 **添加工作区 → WSL 文件夹**，选择发行版，浏览到项目目录，例如 `/home/alex/project`，然后点击 **打开**。
+4. 进入这个工作区的对话，在右侧栏选择 **新建终端**。运行 `pwd` 可以核对启动目录。需要让 Agent 在 Linux 中执行命令时，请明确要求它使用 `wsl.exe`。
+
+## 两种目录如何映射
+
+| 在 WSL 中选择 | 在 DSH 主机上如何访问 |
+| --- | --- |
+| 发行版内的目录，例如 `/home/alex/project` | 使用 `\\wsl.localhost\Ubuntu\home\alex\project` 这样的 UNC 路径访问 |
+| Windows 盘符挂载目录，例如 `/mnt/c/work/site` | 默认映射回 `C:\work\site`。插件记住所选发行版，让该工作区的用户终端仍能在对应的 Linux 路径启动 |
+
+**看不到「WSL 文件夹」？** 检查两个插件的启用状态，并确认 DSH Host 运行在 Windows 上。默认仅允许本机访问 WSL 路由。如果入口可见但发行版列表为空，请用运行 DSH 的 Windows 账户再次执行 `wsl.exe --list --verbose`。
+
+## Host 配置
+
+| 配置项 | 默认值 | 作用 |
+| --- | --- | --- |
+| `terminal` | `true` | 让 WSL 工作区的用户终端进入对应发行版 |
+| `write` | `true` | 适配 DSH 在 WSL 共享路径上的文件写入、编辑和移动 |
+| `paths` | `true` | 修复当前 WSL 工作区内不完整的 UNC 路径写法 |
+| `remote` | `false` | 默认限制为回环访问。设为 `true` 允许通过网络访问，仍要求通过 DSH 所有者身份验证 |
+
+默认配置见 [插件配置](cordis.patch.yml)。本插件基于 LyuYuxin 的 `dsh-wsl-folder` 适配，保留上游 MIT 许可。[上游来源与改动](vendor/wsl/UPSTREAM.md) · [上游许可证](vendor/wsl/LICENSE)
+
+## 开发与发布
+
+兼容 DSH `>=0.2.2-rc.5 <0.3.0`。开发使用 Node.js 22+。在仓库根目录运行以下命令，生成浏览器入口并检查客户端与 Host 源码的语法。
 
 ```sh
-npm ci
+npm install
 npm run build:client
 npm run check
-npm publish --access public
 ```
 
-Publishing uses the repository `NPM_TOKEN` secret and a matching `v*` tag.
+维护者提交新版本和生成的 `client.js` 后，推送与包版本匹配的 `v<版本号>` 标签。GitHub Actions 使用仓库 Secret `NPM_TOKEN` 发布公开的 scoped 包。[发布工作流](.github/workflows/publish.yml) · [MIT 许可证](LICENSE)
