@@ -1,6 +1,6 @@
 {
   "name": "@muou000/dsh-wsl",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "WSL workspace picker and Windows filesystem integrations for DeepSeek Harness.",
   "type": "module",
   "license": "MIT",
@@ -11,5 +11,5 @@
   "scripts": { "check": "node scripts/build-client.mjs --check && node --check client.js && node --check client/wsl.js && node --check vendor/wsl/index.mjs && node --test", "build:client": "node scripts/build-client.mjs" },
   "engines": { "node": ">=22", "dsh": ">=0.2.2-rc.5 <0.3.0" },
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "client": { "platform": "web", "immediately": true, "inject": ["@muou000/dsh-workspace-chooser", "@deepseek-ai/dsh-client-locale", "@deepseek-ai/dsh-api-remote-access"] } },
-  "dependencies": { "@muou000/dsh-workspace-chooser": "^0.1.0" }
+  "dependencies": { "@muou000/dsh-workspace-chooser": "^0.1.4" }
 }

@@ -6,7 +6,7 @@
 
 1. 在**运行 DSH Host 的 Windows 机器**上打开 PowerShell，运行 `wsl.exe --list --verbose`，确认列表中有目标发行版，例如 `Ubuntu`。
 2. 在 DSH **插件 → 添加插件** 中先安装并启用 `@muou000/dsh-workspace-chooser`，再安装并启用 `@muou000/dsh-wsl`。已经启用选择器时只需添加 WSL 插件。[选择器安装说明](https://github.com/muou000/dsh-workspace-chooser#readme)
-3. 打开 **添加工作区 → WSL 文件夹**，选择发行版，浏览到项目目录，例如 `/home/alex/project`，然后点击 **打开**。
+3. 打开 **添加工作区 → WSL 文件夹**，选择发行版。在 Windows 桌面版中，系统文件夹对话框会从该发行版的根目录打开，只能提交该发行版中的目录。Web 版和旧版选择器使用应用内目录浏览器，例如浏览到 `/home/alex/project` 后，点击 Web 版的 **选择此文件夹** 或旧版弹窗的 **打开**。
 4. 进入这个工作区的对话，在右侧栏选择 **新建终端**。运行 `pwd` 可以核对启动目录。需要让 Agent 在 Linux 中执行命令时，请明确要求它使用 `wsl.exe`。
 
 ## 两种目录如何映射

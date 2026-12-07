@@ -17,14 +17,25 @@ export function createWslClient(require) {
       newFolder: '新建文件夹',
       folderName: '文件夹名称',
       wsl: 'WSL 文件夹',
-      wslDesc: '浏览 WSL 发行版中的 Linux 目录',
+      wslDesc: '在已安装的 WSL 发行版中选择文件夹',
       recent: '最近的 WSL 位置',
       wslTitle: '选择 WSL 目录',
       distro: '发行版',
       chooseDistro: '选择 WSL 发行版',
+      nativeHint: '选择发行版后，在 Windows 文件夹对话框中选择项目。',
+      defaultDistro: '默认',
+      wslVersion: 'WSL {version}',
+      nativeOpening: '正在等待 {distro} 的 Windows 文件夹对话框…',
+      'error.outside-distro': '请选择此发行版中的文件夹。',
+      'error.picker-busy': '已有 WSL 文件夹对话框打开。',
+      'error.invalid-selection': '未收到有效的文件夹路径。请重试。',
+      'error.native-picker-failed': '无法打开 Windows 文件夹对话框。请重试。',
+      'error.forbidden': '当前连接无法打开 Windows 文件夹对话框。',
       retry: '重试',
       go: '前往',
       selectFolder: '选择此文件夹',
+      inlineBrowseHint: '点文件夹进入下一级，或打开当前目录。',
+      pathBreadcrumbs: '目录路径',
       editPath: '编辑路径',
       back: '返回',
       showHidden: '显示隐藏文件',
@@ -56,14 +67,25 @@ export function createWslClient(require) {
       newFolder: 'New folder',
       folderName: 'Folder name',
       wsl: 'WSL folder',
-      wslDesc: 'Browse Linux directories in a WSL distribution',
+      wslDesc: 'Choose a folder in an installed WSL distribution',
       recent: 'Recent WSL locations',
       wslTitle: 'Select WSL directory',
       distro: 'Distribution',
       chooseDistro: 'Choose a WSL distribution',
+      nativeHint: 'Choose a distribution, then select a project folder in the Windows dialog.',
+      defaultDistro: 'Default',
+      wslVersion: 'WSL {version}',
+      nativeOpening: 'Waiting for the Windows folder dialog for {distro}…',
+      'error.outside-distro': 'Choose a folder within this distribution.',
+      'error.picker-busy': 'A WSL folder dialog is already open.',
+      'error.invalid-selection': 'No valid folder path was returned. Try again.',
+      'error.native-picker-failed': 'Could not open the Windows folder dialog. Try again.',
+      'error.forbidden': 'This connection cannot open the Windows folder dialog.',
       retry: 'Retry',
       go: 'Go',
       selectFolder: 'Select this folder',
+      inlineBrowseHint: 'Open a subfolder to browse, or select the current folder.',
+      pathBreadcrumbs: 'Folder path',
       editPath: 'Edit path',
       back: 'Back',
       showHidden: 'Show hidden files',
@@ -163,16 +185,27 @@ export function createWslClient(require) {
 .dwf-btn-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover)}
 .dwf-btn-outline{border:.5px solid var(--dsw-alias-border-l3)}
 .dwf-btn-outline:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
-.dwf-inline{display:flex;flex-direction:column;gap:8px;min-width:0}
-.dwf-inline .dwf-select{max-width:100%;align-self:flex-start}
-.dwf-inline .dwf-crumbbar{margin-left:0}
-.dwf-inline .dwf-content{padding:0}
-.dwf-inline .dwf-column{flex:0 1 auto;max-height:clamp(100px,26dvh,220px);padding-right:0}
+.dwf-inline{display:flex;flex-direction:column;gap:12px;min-width:0;color:var(--dsw-alias-label-primary);font:inherit}
+.dwf-inline .dwf-select{max-width:100%;min-height:36px;align-self:flex-start;padding:0 10px;font:inherit;font-size:13px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1)}
+.dwf-inline .dwf-crumbbar{margin-left:0;min-height:36px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1)}
+.dwf-inline .dwf-content{padding:0;gap:4px}
+.dwf-inline .dwf-column{flex:0 1 auto;max-height:clamp(120px,34dvh,300px);padding:4px;border:1px solid var(--dsw-alias-border-l2);border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1)}
+.dwf-inline .dwf-column:empty{display:none}
+.dwf-inline .dwf-row{height:34px;padding:4px 8px;gap:8px}
 .dwf-inline .dwf-float{bottom:0;right:0}
 .dwf-inline .dwf-foot{border:0;padding:0}
 .dwf-inline .dwf-unc{flex:none}
-.dwf-inline .dwf-btn{min-width:0;min-height:32px;height:auto;padding:5px 12px}
+.dwf-inline .dwf-btn{min-width:0;min-height:36px;height:auto;padding:5px 12px}
 .dwf-inline .dwf-retry{align-self:flex-start}
+.dwf-native-list{display:grid;gap:6px;list-style:none;margin:0;padding:0}
+.dwf-native-row{min-height:50px;gap:12px;padding:7px 12px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);font-family:inherit}
+.dwf-native-row[aria-disabled=true]{cursor:default}
+.dwf-native-row[aria-disabled=true]:hover{background:var(--dsw-alias-bg-layer-1)}
+.dwf-native-icon{width:32px;height:32px;border-radius:var(--dsw-radius-sm);background:var(--dsw-alias-interactive-bg-hover)}
+.dwf-native-copy{min-width:0;flex:1;display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px}
+.dwf-native-name{min-width:0;flex:1 1 150px;overflow-wrap:anywhere}
+.dwf-native-meta{flex:none;white-space:nowrap;color:var(--dsw-alias-label-secondary);font-size:12px}
+@media(max-width:420px){.dwf-native-row{gap:8px;padding:6px 8px}.dwf-native-meta{font-size:11px}}
 `
 
     // ── glyphs (original artwork, 16px grid, currentColor) ─────────────────────────
@@ -224,10 +257,10 @@ export function createWslClient(require) {
       return requestJson(`${ROUTE}/${route}${query ? `?${query}` : ''}`, { headers: { accept: 'application/json' }, signal })
     }
 
-    function postJson(route, body, signal) {
+    function postJson(route, body, signal, headers) {
       return requestJson(`${ROUTE}/${route}`, {
         method: 'POST',
-        headers: { accept: 'application/json', 'content-type': 'application/json' },
+        headers: { accept: 'application/json', 'content-type': 'application/json', ...headers },
         body: JSON.stringify(body), signal,
       })
     }
@@ -355,7 +388,13 @@ export function createWslClient(require) {
         return () => controller.abort()
       }, [])
       const owner = request.owner
-      const busy = request.owner.current.busy || request.busy || picking
+      const busy = owner.current.busy || request.busy || picking
+      React.useLayoutEffect(() => {
+        if (!inline || !picking) return
+        const onBusyChange = owner.current.onBusyChange
+        onBusyChange?.(true)
+        return () => onBusyChange?.(false)
+      }, [inline, picking, owner])
 
       const cancel = () => { if (!busy) owner.current.onCancel() }
       const pickWindows = () => {
@@ -381,10 +420,11 @@ export function createWslClient(require) {
         const signal = lifetime.current.signal
         postJson('pick', { distro, path }, signal).then((result) => {
           if (signal.aborted) return
+          if (typeof result?.target !== 'string' || !result.target) throw Object.assign(new Error(), { code: 'invalid-selection' })
           rememberRecent({ distro, path })
-          setPicking(false)
           owner.current.onPicked(result.target)
-        }, (reason) => {
+          setPicking(false)
+        }).catch((reason) => {
           if (signal.aborted) return
           setPicking(false)
           setPickError(reason)
@@ -406,6 +446,87 @@ export function createWslClient(require) {
       return h(React.Fragment, null, h('style', null, CSS), h(PickerFlow, { request, t: props.t, picker: { kind: 'browse' }, initialView: 'wsl', inline: props.inline }))
     }
     WslProvider.selfFramed = true
+
+    function NativeWslProvider(props) {
+      const { t } = props
+      const owner = React.useRef(props)
+      owner.current = props
+      const pending = React.useRef(null)
+      const [distros, setDistros] = React.useState(cache.distros)
+      const [revision, setRevision] = React.useState(0)
+      const [loadError, setLoadError] = React.useState(null)
+      const [pickError, setPickError] = React.useState(null)
+      const [opening, setOpening] = React.useState(null)
+
+      React.useEffect(() => {
+        const controller = new AbortController()
+        setLoadError(null)
+        fetchDistros(controller.signal).then(setDistros, error => {
+          if (!controller.signal.aborted) setLoadError(error)
+        })
+        return () => controller.abort()
+      }, [revision])
+      React.useEffect(() => () => {
+        if (pending.current) {
+          pending.current.abort()
+          owner.current.onBusyChange?.(false)
+        }
+      }, [])
+
+      async function openDistro(distro, row) {
+        if (owner.current.busy || pending.current) return
+        const controller = new AbortController()
+        pending.current = controller
+        owner.current.onBusyChange?.(true)
+        setOpening(distro)
+        setPickError(null)
+        let adopted = false
+        try {
+          const result = await postJson('pick-native', { distro }, controller.signal, { 'x-dsh-wsl-desktop': '1' })
+          if (controller.signal.aborted || result?.target === null) return
+          if (typeof result?.target !== 'string' || !result.target || typeof result.path !== 'string' || !result.path.startsWith('/')) {
+            throw Object.assign(new Error(), { code: 'invalid-selection' })
+          }
+          rememberRecent({ distro, path: result.path })
+          owner.current.onPicked(result.target)
+          adopted = true
+        } catch (error) {
+          if (!controller.signal.aborted) setPickError(error)
+        } finally {
+          pending.current = null
+          if (!controller.signal.aborted) {
+            setOpening(null)
+            owner.current.onBusyChange?.(false)
+            if (!adopted && row.isConnected && row.ownerDocument.activeElement === row.ownerDocument.body) row.focus()
+          }
+        }
+      }
+
+      const busy = opening || props.busy
+      return h('div', { className: 'dwf-inline' },
+        h('style', null, CSS),
+        distros?.length ? h('p', { className: 'dwf-hint' }, t('nativeHint')) : null,
+        loadError ? h('div', { className: 'dwf-error', role: 'alert' }, describeError(t, loadError)) : null,
+        pickError ? h('div', { className: 'dwf-error', role: 'alert' }, describeError(t, pickError)) : null,
+        opening ? h('div', { className: 'dwf-status', role: 'status' }, t('nativeOpening', { distro: opening })) : null,
+        distros === null && !loadError ? h('div', { className: 'dwf-status', role: 'status' }, t('loading')) : null,
+        distros?.length === 0 && !loadError ? h('div', { className: 'dwf-status' }, t('noDistro')) : null,
+        loadError || distros?.length === 0 ? h('button', {
+          type: 'button', className: 'dwf-btn dwf-btn-outline dwf-retry', disabled: busy,
+          onClick: () => { setDistros(null); setRevision(value => value + 1) },
+        }, t('retry')) : null,
+        distros?.length ? h('ul', { className: 'dwf-native-list' }, distros.map(distro =>
+          h('li', { key: distro.name }, h('button', {
+            type: 'button', className: 'dwf-item dwf-native-row', 'aria-disabled': Boolean(busy),
+            title: distro.name, onClick: event => openDistro(distro.name, event.currentTarget),
+          },
+          h('span', { className: 'dwf-item-icon dwf-native-icon' }, IconTerminal(16)),
+          h('span', { className: 'dwf-native-copy' },
+            h('span', { className: 'dwf-item-title dwf-native-name' }, distro.name),
+            distro.default ? h('span', { className: 'dwf-native-meta' }, t('defaultDistro')) : null,
+            distro.version > 0 ? h('span', { className: 'dwf-native-meta' }, t('wslVersion', { version: distro.version })) : null),
+          h('span', { className: 'dwf-chev' }, IconChevron()))))) : null)
+    }
 
     function ChooseDialog({ t, busy, nativeError, onWindows, onWsl, onRecent, onCancel }) {
       const cardRef = React.useRef(null)
@@ -597,10 +718,11 @@ export function createWslClient(require) {
       }
 
       const crumbEntries = current?.crumbs ?? [{ name: '/', path: '/' }, ...segments.map((name, i) => ({ name, path: `/${segments.slice(0, i + 1).join('/')}` }))]
-      const crumbs = current === null ? null : h('div', { className: 'dwf-trail' },
+      const crumbs = current === null ? null : h(inline ? 'nav' : 'div', { className: 'dwf-trail', 'aria-label': inline ? t('pathBreadcrumbs') : undefined },
         crumbEntries.map((crumb, i) => h('span', { key: crumb.path, className: 'dwf-crumbseat' },
           i ? h('span', { className: 'dwf-chev' }, IconChevron(12)) : null,
           h('button', { type: 'button', className: `dwf-crumb${i === crumbEntries.length - 1 ? ' dwf-crumb-last' : ''}`,
+            'aria-current': inline && i === crumbEntries.length - 1 ? 'location' : undefined,
             onClick: () => navigate(distro, crumb.path), disabled: busy }, crumb.name))))
 
       const onKeyDown = useDialogKeys(cardRef, () => {
@@ -665,12 +787,13 @@ export function createWslClient(require) {
 
       if (inline) return h('div', { className: 'dwf-inline' },
         distros?.length ? distroSelect : null,
+        current ? h('p', { className: 'dwf-hint' }, t('inlineBrowseHint')) : null,
         distro ? pathControl : null,
         results,
         !loading && (error || !distros?.length) && distros !== null ? h('button', {
           type: 'button', className: 'dwf-btn dwf-btn-outline dwf-retry', onClick: error ? retry.current ?? loadDistros : loadDistros, disabled: busy,
         }, t('retry')) : null,
-        current ? h('span', { className: 'dwf-unc', title: current.path }, current.path) : null,
+        h('span', { className: 'dwf-unc', role: 'status', title: current?.path }, current?.path ?? ''),
         picking ? h('div', { className: 'dwf-status', role: 'status' }, t('adding')) : null,
         distro ? actions : null)
 
@@ -695,7 +818,9 @@ export function createWslClient(require) {
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'WSL chooser dictionaries')
         const render = props => h(WslProvider, { ...props, t: tf })
         render.selfFramed = true
-        const renderInline = props => h(WslProvider, { ...props, t: tf, inline: true })
+        const renderInline = props => typeof globalThis.__DSH_DIRECTORY_PICKER__?.pick === 'function'
+          ? h(NativeWslProvider, { ...props, t: tf })
+          : h(WslProvider, { ...props, t: tf, inline: true })
 
         ctx.remoteAccess.whenAccess('directoryPicker/pick', () => {
           const lifetime = new AbortController()

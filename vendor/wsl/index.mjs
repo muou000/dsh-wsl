@@ -7,6 +7,7 @@ import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 
 import { isIPv4 } from 'node:net'
 import { dataDirectory } from '../../lib/binding.js'
 import { dirname, join, posix, win32 } from 'node:path'
+import { pickWindowsDirectory } from '../../lib/win32-picker.js'
 
 export const name = 'dsh-ssh-wsl'
 
@@ -18,6 +19,8 @@ const MAX_ENTRIES = 2000
 const DISTRO_NAME = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,128}$/
 const DISTRO_TTL_MS = 30_000
 const LXSS_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss'
+const DESKTOP_PICK_HEADER = 'x-dsh-wsl-desktop'
+const LOCAL_PICK_HEADER = 'x-dsh-wsl-local-proof'
 
 export class RouteError extends Error {
   constructor(code, message, status = 200) {
@@ -449,11 +452,42 @@ export function isLoopbackAddress(address) {
   return ip === '::1' || (isIPv4(ip) && ip.startsWith('127.'))
 }
 
-export function localRequestGuard(request, response, next) {
-  const pathname = new URL(request.url ?? '/', 'http://localhost').pathname
-  if (!pathname.startsWith(`${ROUTE}/`) || isLoopbackAddress(request.socket?.remoteAddress)) return next()
+/** Accept only a filesystem path in the exact WSL share chosen for the dialog. */
+export function nativeSelectionPath(distro, value) {
+  const invalid = () => new RouteError('outside-distro', '', 422)
+  if (typeof value !== 'string' || /[\u0000-\u001f]/.test(value)) throw invalid()
+  const plain = value.replace(/^\\\\\?\\UNC\\/i, '\\\\')
+  const match = /^\\\\(?:wsl\.localhost|wsl\$)\\([^\\/]+)(?:\\(.*))?$/i.exec(plain)
+  if (match?.[1].toLowerCase() !== distro.toLowerCase()) throw invalid()
+  const segments = (match[2] ?? '').replace(/\\$/, '').split('\\').filter(Boolean)
+  // Avoid Win32 path aliases, traversal and alternate data streams before reconstructing the UNC path.
+  if (segments.some(segment => /[ .]$|[/:]/.test(segment))) throw invalid()
+  return `/${segments.join('/')}`
+}
+
+function refuseLocalRequest(response, message) {
   response.writeHead(403, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-  response.end(JSON.stringify({ error: 'forbidden', message: 'WSL browsing is limited to loopback clients' }))
+  response.end(JSON.stringify({ error: 'forbidden', message }))
+}
+
+export function createLocalRequestGuard({ remote, localProof }) {
+  return (request, response, next) => {
+    const pathname = new URL(request.url ?? '/', 'http://localhost').pathname
+    if (!pathname.startsWith(`${ROUTE}/`)) return next()
+    const local = isLoopbackAddress(request.socket?.remoteAddress)
+    if (pathname === `${ROUTE}/pick-native`) {
+      // The installed Desktop proxy strips Origin and Sec-Fetch-Site. Require its opt-in
+      // header, and stamp proof server-side so carrier-neutral Fetch cannot bypass the socket check.
+      if (!local || request.headers[DESKTOP_PICK_HEADER] !== '1' || request.headers.origin !== undefined
+        || request.headers['sec-fetch-site'] !== undefined) {
+        return refuseLocalRequest(response, 'The native WSL chooser is limited to local Desktop requests')
+      }
+      request.headers[LOCAL_PICK_HEADER] = localProof
+    } else if (!local && !remote) {
+      return refuseLocalRequest(response, 'WSL browsing is limited to loopback clients')
+    }
+    return next()
+  }
 }
 
 const MAX_BODY_BYTES = 4096
@@ -485,7 +519,12 @@ async function jsonBody(request) {
 }
 
 // Inputs such as /mnt/c must not fall through to the Windows drive if the named distro is absent.
-export function createRoutes({ distributions = listDistros, listing = listDirectory, home = homeOf, select = pick, pickerKind = () => 'native' } = {}) {
+export function createRoutes({
+  distributions = listDistros, listing = listDirectory, home = homeOf, select = pick,
+  pickerKind = () => 'native', nativePicker = pickWindowsDirectory, localProof,
+} = {}) {
+  let nativeBusy = false
+
   async function installed(value) {
     const name = requireDistro(value)
     const match = (await distributions()).find(d => d.name.toLowerCase() === name.toLowerCase())
@@ -504,6 +543,32 @@ export function createRoutes({ distributions = listDistros, listing = listDirect
       const path = requireLinuxPath(body.path)
       return select(await installed(body.distro), path)
     } },
+    'pick-native': {
+      method: 'POST',
+      admit: request => typeof localProof === 'string' && request.headers.get(LOCAL_PICK_HEADER) === localProof,
+      handle: async (_q, body, signal) => {
+        if (nativeBusy) throw new RouteError('picker-busy', '', 409)
+        nativeBusy = true
+        try {
+          const distro = await installed(body.distro)
+          signal.throwIfAborted()
+          let selected
+          try {
+            selected = await nativePicker(toUnc(distro, '/'), signal)
+          } catch {
+            signal.throwIfAborted()
+            throw new RouteError('native-picker-failed', '', 500)
+          }
+          signal.throwIfAborted()
+          if (selected === null) return { path: null, target: null }
+          const path = nativeSelectionPath(distro, selected)
+          const result = await select(distro, path)
+          return { path, target: result.target }
+        } finally {
+          nativeBusy = false
+        }
+      },
+    },
   }
 }
 
@@ -513,13 +578,14 @@ export async function serve(request, route) {
   if (request.method !== route.method) return new Response(null, { status: 405, headers: { ...headers, allow: route.method } })
   const site = request.headers.get('sec-fetch-site')
   if (site && site !== 'same-origin' && site !== 'none') return json({ error: 'forbidden', message: 'cross-site request refused' }, 403)
+  if (route.admit && !route.admit(request)) return json({ error: 'forbidden', message: 'local Desktop request required' }, 403)
   if (route.method === 'POST' && !/^application\/json\s*(?:;|$)/i.test(request.headers.get('content-type') ?? '')) {
     return json({ error: 'bad-request', message: 'expected application/json' }, 415)
   }
   try {
     const body = route.method === 'POST' ? await jsonBody(request) : undefined
     request.signal.throwIfAborted()
-    return json(await route.handle(new URL(request.url).searchParams, body))
+    return json(await route.handle(new URL(request.url).searchParams, body, request.signal))
   } catch (error) {
     if (error instanceof RouteError) return json({ error: error.code, message: error.message }, error.status)
     return json({ error: 'internal', message: String(error?.message ?? error) }, 500)
@@ -662,7 +728,8 @@ export const inject = ['connection']
 
 export function apply(ctx, config = {}) {
   if (process.platform !== 'win32') return
-  if (config.remote !== true) ctx.on('connection/request', localRequestGuard)
+  const localProof = randomUUID()
+  ctx.on('connection/request', createLocalRequestGuard({ remote: config.remote === true, localProof }))
   let picker = null
   ctx.inject(['directoryPicker'], inner => {
     inner.effect(() => {
@@ -670,7 +737,7 @@ export function apply(ctx, config = {}) {
       return () => { picker = null }
     }, 'dsh-ssh: picker capability')
   })
-  const routes = createRoutes({ pickerKind: () => picker })
+  const routes = createRoutes({ pickerKind: () => picker, localProof })
   for (const [key, route] of Object.entries(routes)) {
     ctx.connection.fetch.register({
       path: `${ROUTE}/${key}`, methods: [route.method], requestBody: route.method === 'GET' ? 'buffered' : 'streaming',
