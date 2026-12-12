@@ -363,9 +363,9 @@ function rememberedLinuxPath(value) {
 
 /** A remembered entry is trusted only when every field has the shape the terminal redirect uses. */
 function rememberedEntry(entry) {
-  if (typeof entry?.target !== 'string' || !/^[a-zA-Z]:[\\/]/.test(entry.target) || entry.target === '') return undefined
-  if (!DISTRO_NAME.test(entry?.distro ?? '')) return undefined
-  const path = rememberedLinuxPath(entry?.path)
+  if (typeof entry?.target !== 'string' || !/^[a-zA-Z]:[\\/]/.test(entry.target)) return undefined
+  if (typeof entry.distro !== 'string' || !DISTRO_NAME.test(entry.distro)) return undefined
+  const path = rememberedLinuxPath(entry.path)
   return path === undefined ? undefined : { distro: entry.distro, path, target: entry.target }
 }
 
@@ -398,18 +398,19 @@ async function loadFolders() {
 /** One serialized writer: concurrent picks would otherwise race on the temp name and the rename. */
 let folderWrite = Promise.resolve()
 
-/** Test seam: remember one Windows-drive folder (production callers reach it through `pick`). */
-export async function rememberFolder(entry) {
+export async function rememberFolder(entry, signal) {
   const remembered = rememberedEntry(entry)
   if (remembered === undefined) throw new RouteError('bad-path', 'invalid remembered folder', 400)
   const map = await loadFolders()
   const write = folderWrite.catch(() => {}).then(async () => {
+    signal?.throwIfAborted()
     const next = new Map(map).set(folderKey(remembered.target), remembered)
     const file = memoryFile()
     await mkdir(dirname(file), { recursive: true, mode: 0o700 })
     const temp = `${file}.${process.pid}.${randomUUID()}.tmp`
     try {
       await writeFile(temp, `${JSON.stringify({ version: 1, folders: [...next.values()] }, null, 2)}\n`, { encoding: 'utf8', flag: 'wx', mode: 0o600 })
+      signal?.throwIfAborted()
       await rename(temp, file)
       map.set(folderKey(remembered.target), remembered)
     } finally {
@@ -433,7 +434,7 @@ export function findFolder(map, cwd) {
   }
 }
 
-async function pick(distro, linuxPath) {
+async function pick(distro, linuxPath, signal) {
   const windowsDrive = drvfsWindowsPath(linuxPath, await automountRoot(distro))
   const target = windowsDrive ?? toUnc(distro, linuxPath)
   try {
@@ -442,7 +443,8 @@ async function pick(distro, linuxPath) {
     if (error instanceof RouteError) throw error
     throw new RouteError(errorCode(error), String(error?.message ?? error))
   }
-  if (windowsDrive !== undefined) await rememberFolder({ distro, path: linuxPath, target })
+  signal.throwIfAborted()
+  if (windowsDrive !== undefined) await rememberFolder({ distro, path: linuxPath, target }, signal)
   return { target }
 }
 
@@ -541,9 +543,11 @@ export function createRoutes({
       const path = requireLinuxPath(q.get('path') ?? '/')
       return listing(await installed(q.get('distro')), path)
     } },
-    pick: { method: 'POST', handle: async (_q, body) => {
+    pick: { method: 'POST', handle: async (_q, body, signal) => {
       const path = requireLinuxPath(body.path)
-      return select(await installed(body.distro), path)
+      const distro = await installed(body.distro)
+      signal.throwIfAborted()
+      return select(distro, path, signal)
     } },
     'pick-native': {
       method: 'POST',
@@ -564,7 +568,7 @@ export function createRoutes({
           signal.throwIfAborted()
           if (selected === null) return { path: null, target: null }
           const path = nativeSelectionPath(distro, selected)
-          const result = await select(distro, path)
+          const result = await select(distro, path, signal)
           return { path, target: result.target }
         } finally {
           nativeBusy = false
@@ -642,7 +646,7 @@ export function installTerminalRedirect(ctx, controller) {
     if (launch?.info?.origin !== 'user' || launch.info.control !== 'user') return launch
     const cwd = launch.info.cwd
     let target = wslTargetOf(cwd)
-    if (!target && typeof cwd === 'string' && /^[a-z]:[\\/]/i.test(cwd)) {
+    if (!target && folders === undefined && typeof cwd === 'string' && /^[a-z]:[\\/]/i.test(cwd)) {
       // Wait for a cold map only when resolving a Windows-drive workspace.
       try { target = wslTargetOf(cwd, await loadFolders()) }
       catch (error) { ctx.logger?.warn?.(`dsh-ssh: cannot read WSL folder origins: ${error.message}`) }
