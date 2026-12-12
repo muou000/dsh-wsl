@@ -75,6 +75,31 @@ test('does not register before an affirmative Host probe and retries on reset', 
   harness.revoke()
 })
 
+test('connection reset withdraws a stale provider and probes the new Host', async t => {
+  let available = true
+  const harness = clientHarness(t, async () => Response.json({ wsl: available }))
+  await tick()
+  assert.equal(harness.provider.id, 'wsl')
+  available = false
+  await harness.reset()
+  assert.equal(harness.provider, undefined)
+  available = true
+  await harness.reset()
+  assert.equal(harness.provider.id, 'wsl')
+  harness.revoke()
+})
+
+test('pending, failed and edited paths never select the previous listing', () => {
+  const { selectionToOpen } = createWslClient(() => ({}))
+  const listing = { distro: 'Dev', path: '/home/user' }
+  const ready = { listing, distro: 'Dev', editing: null }
+  assert.equal(selectionToOpen(ready), listing)
+  for (const change of [
+    { listing: null }, { busy: true }, { loading: true }, { error: new Error('failed') },
+    { editing: '/home/typo' }, { editing: '' }, { distro: 'Other' },
+  ]) assert.equal(selectionToOpen({ ...ready, ...change }), null)
+})
+
 test('revoking access aborts the WSL probe and ignores late responses', async t => {
   let pendingSignal
   let finish
@@ -103,11 +128,9 @@ test('only the Desktop inline provider uses native distro rows', async t => {
     else globalThis.__DSH_DIRECTORY_PICKER__ = original
   })
   delete globalThis.__DSH_DIRECTORY_PICKER__
-  const { provider: readProvider } = await (async () => {
-    const harness = clientHarness(t, async () => Response.json({ wsl: true }))
-    await tick()
-    return harness
-  })()
+  const harness = clientHarness(t, async () => Response.json({ wsl: true }))
+  await tick()
+  const readProvider = harness.provider
   assert.equal(readProvider.renderInline({}).type.name, 'WslProvider')
   assert.equal(readProvider.renderInline({}).props.inline, true)
   globalThis.__DSH_DIRECTORY_PICKER__ = { pick() { assert.fail('the unseeded bridge must not open') } }

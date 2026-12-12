@@ -28,7 +28,10 @@ export function createWslClient(require) {
       pathBreadcrumbs: '目录路径',
       editPath: '编辑路径',
       back: '返回',
-      showHidden: '显示隐藏文件',
+      showHidden: '显示隐藏文件夹',
+      hiddenOnly: '此目录仅有隐藏文件夹',
+      'error.bad-path': '请输入有效的 Linux 路径',
+      'error.bad-distro': '发行版不可用，请重新选择',
       loading: '加载中…',
       empty: '没有子文件夹',
       truncated: '文件夹过多，仅显示前 {count} 个。',
@@ -68,7 +71,10 @@ export function createWslClient(require) {
       pathBreadcrumbs: 'Folder path',
       editPath: 'Edit path',
       back: 'Back',
-      showHidden: 'Show hidden files',
+      showHidden: 'Show hidden folders',
+      hiddenOnly: 'Only hidden folders are present',
+      'error.bad-path': 'Enter a valid Linux path',
+      'error.bad-distro': 'Distribution unavailable. Choose another distribution',
       loading: 'Loading…',
       empty: 'No subfolders',
       truncated: 'Too many folders; only the first {count} are shown.',
@@ -100,7 +106,7 @@ export function createWslClient(require) {
 .dwf-iconbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:none;border-radius:var(--dsw-radius-sm);background:transparent;cursor:pointer;color:var(--dsw-alias-label-secondary)}
 .dwf-iconbtn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
 .dwf-iconbtn:disabled{opacity:.4;cursor:not-allowed}
-.dwf-iconbtn:focus-visible,.dwf-item:focus-visible,.dwf-row:focus-visible,.dwf-crumb:focus-visible,.dwf-btn:focus-visible,.dwf-select:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
+.dwf-iconbtn:focus-visible,.dwf-item:focus-visible,.dwf-row:focus-visible,.dwf-crumb:focus-visible,.dwf-btn:focus-visible,.dwf-select:focus-visible,.dwf-editzone:focus-visible,.dwf-pathinput:focus-visible,.dwf-toggle:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
 .dwf-item{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:8px;border:none;border-radius:var(--dsw-radius-md);background:transparent;cursor:pointer;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);text-align:left}
 .dwf-item:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
 .dwf-item:disabled{opacity:.4;cursor:not-allowed}
@@ -252,7 +258,7 @@ export function createWslClient(require) {
       const key = `error.${error.code || 'generic'}`
       const label = t(key)
       const head = label === key ? t('error.generic') : label
-      return error.message && error.message !== head ? `${head} — ${error.message}` : head
+      return error.message && error.message !== head && error.message !== error.code ? `${head}: ${error.message}` : head
     }
 
     /** Escape closes; Tab stays inside the dialog. */
@@ -389,6 +395,7 @@ export function createWslClient(require) {
       const cardRef = React.useRef(null)
       const listRef = React.useRef(null)
       const editButton = React.useRef(null)
+      const pathInput = React.useRef(null)
       const restorePathFocus = React.useRef(false)
       const retry = React.useRef(null)
       const [distros, setDistros] = React.useState(cache.distros)
@@ -401,13 +408,13 @@ export function createWslClient(require) {
       const inflight = React.useRef(null)
 
       React.useEffect(() => {
-        if (editing !== null || !restorePathFocus.current) return
+        if (editing !== null || loading || !restorePathFocus.current) return
         restorePathFocus.current = false
         editButton.current?.focus()
-      }, [editing])
+      }, [editing, loading])
 
       const closePathEditor = () => {
-        if (inline) restorePathFocus.current = true
+        restorePathFocus.current = true
         setEditing(null)
       }
 
@@ -427,18 +434,22 @@ export function createWslClient(require) {
         if (reason !== undefined) setError(reason)
       }
 
-      const navigate = (name, target) => {
+      const navigate = (name, target, fromEditor = false) => {
         if (!name) return
-        setEditing(null)
-        const cached = cache.lists.get(listKey(name, target))
+        if (!fromEditor) setEditing(null)
+        const cached = !fromEditor && cache.lists.get(listKey(name, target))
         if (cached) { setListing(cached); listRef.current?.scrollTo?.(0, 0) }
         const controller = begin(() => navigate(name, target))
         fetchList(name, target, controller.signal).then((result) => {
           if (controller.signal.aborted) return
+          if (fromEditor) closePathEditor()
           setListing(result)
           if (!cached) listRef.current?.scrollTo?.(0, 0)
           settle(controller)
-        }, (reason) => settle(controller, reason))
+        }, reason => {
+          settle(controller, reason)
+          if (fromEditor && !controller.signal.aborted) pathInput.current?.focus()
+        })
       }
       const goHome = (name) => {
         const controller = begin()
@@ -485,17 +496,24 @@ export function createWslClient(require) {
       const selected = selectionToOpen({ listing, distro, busy, loading, error, editing })
       const segments = current === null ? [] : current.path.split('/').filter(Boolean)
 
+      const cancelPath = () => {
+        closePathEditor()
+        if (!loading && !error) return
+        // Revalidate the last visible directory before allowing it to be picked again.
+        if (current) navigate(distro, current.path)
+        else goHome(distro)
+      }
+
       const submitPath = () => {
         const target = (editing ?? '').trim()
-        closePathEditor()
-        if (target) navigate(distro, target.startsWith('/') ? target : `/${target}`)
+        if (target && !loading) navigate(distro, target.startsWith('/') ? target : `/${target}`, true)
       }
 
       let body
       if (distros === null || (loading && current === null)) body = h('div', { className: 'dwf-status', role: 'status' }, t('loading'))
       else if (distros.length === 0 && !error) body = h('div', { className: 'dwf-status' }, t('noDistro'))
       else if (current === null) body = null
-      else if (entries.length === 0) body = h('div', { className: 'dwf-status' }, t('empty'))
+      else if (entries.length === 0) body = h('div', { className: 'dwf-status', role: 'status' }, t(current.entries.length ? 'hiddenOnly' : 'empty'))
       else {
         body = entries.map((entry) => h('button', {
           key: entry.path, type: 'button', disabled: busy, title: entry.name,
@@ -515,9 +533,7 @@ export function createWslClient(require) {
             'aria-current': inline && i === crumbEntries.length - 1 ? 'location' : undefined,
             onClick: () => navigate(distro, crumb.path), disabled: busy }, crumb.name))))
 
-      const onKeyDown = useDialogKeys(cardRef, () => {
-        if (editing !== null) { setEditing(null); cardRef.current?.focus() } else onCancel()
-      })
+      const onKeyDown = useDialogKeys(cardRef, editing !== null ? cancelPath : onCancel)
 
       const distroSelect = h('select', {
         className: 'dwf-select', value: distro, 'aria-label': t('distro'), title: t('distro'),
@@ -529,29 +545,33 @@ export function createWslClient(require) {
       const pathControl = editing !== null
         ? h('form', { className: 'dwf-crumbbar', onSubmit: event => { event.preventDefault(); if (!busy) submitPath() } },
           h('input', {
+            ref: pathInput, readOnly: loading, 'aria-invalid': Boolean(error),
             className: 'dwf-pathinput', value: editing, spellCheck: false, autoFocus: true, 'aria-label': t('editPath'),
             onChange: event => setEditing(event.target.value),
             onKeyDown: event => {
               if (inline && event.key === 'Escape') {
                 event.preventDefault()
                 event.stopPropagation()
-                closePathEditor()
+                cancelPath()
               }
             },
           }),
-          inline ? h('button', { type: 'submit', className: 'dwf-btn dwf-btn-outline', disabled: busy || !editing.trim() }, t('go')) : null,
-          inline ? h('button', { type: 'button', className: 'dwf-btn', onClick: closePathEditor }, t('cancel')) : null)
+          inline ? h('button', { type: 'submit', className: 'dwf-btn dwf-btn-outline', disabled: busy || loading || !editing.trim() }, t('go')) : null,
+          inline ? h('button', { type: 'button', className: 'dwf-btn', onClick: cancelPath }, t('cancel')) : null)
         : h('div', { className: 'dwf-crumbbar' },
           crumbs,
           h('button', {
             ref: editButton, type: 'button', className: 'dwf-editzone', 'aria-label': t('editPath'), title: t('editPath'),
-            disabled: busy || !distro,
+            disabled: busy || loading || !distro,
             onClick: () => setEditing(current === null || current.path === '/' ? '/' : `${current.path}/`),
           }, IconEdit(14)))
 
       const results = h('div', { className: 'dwf-content' },
         error ? h('div', { className: 'dwf-error', role: 'alert' }, describeError(t, error)) : null,
         pickError ? h('div', { className: 'dwf-error', role: 'alert' }, pickError) : null,
+        !loading && editing === null && distros !== null && (error || !distros.length) ? h('button', {
+          type: 'button', className: 'dwf-btn dwf-btn-outline dwf-retry', onClick: error ? retry.current ?? loadDistros : loadDistros, disabled: busy,
+        }, t('retry')) : null,
         h('div', { ref: listRef, className: 'dwf-column', 'aria-busy': loading }, body),
         current && current.truncated ? h('div', { className: 'dwf-status' }, t('truncated', { count: current.entries.length })) : null,
         loading && current !== null ? h('div', { className: 'dwf-float', role: 'status' }, t('loading')) : null)
@@ -574,9 +594,6 @@ export function createWslClient(require) {
         current ? h('p', { className: 'dwf-hint' }, t('inlineBrowseHint')) : null,
         distro ? pathControl : null,
         results,
-        !loading && (error || !distros?.length) && distros !== null ? h('button', {
-          type: 'button', className: 'dwf-btn dwf-btn-outline dwf-retry', onClick: error ? retry.current ?? loadDistros : loadDistros, disabled: busy,
-        }, t('retry')) : null,
         h('span', { className: 'dwf-unc', role: 'status', title: current?.path }, current?.path ?? ''),
         picking ? h('div', { className: 'dwf-status', role: 'status' }, t('adding')) : null,
         distro ? actions : null)
@@ -607,17 +624,26 @@ export function createWslClient(require) {
           : h(WslProvider, { ...props, t: tf, inline: true })
 
         ctx.remoteAccess.whenAccess('directoryPicker/pick', () => {
-          const lifetime = new AbortController()
           let registration
-          let checking = false
+          let probe
+          let disposed = false
+          const clear = () => {
+            probe?.abort()
+            probe = undefined
+            registration?.()
+            registration = undefined
+            cache.distros = null
+            cache.lists.clear()
+          }
 
           // The Host may be Linux or refuse this Peer. Its own folder picker is
           // independent of the WSL routes, so only the WSL capability matters here.
           const recheck = async () => {
-            if (lifetime.signal.aborted || registration || checking) return
-            checking = true
+            if (disposed || registration || probe) return
+            const controller = new AbortController()
+            probe = controller
             try {
-              const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(5000)])
+              const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
               const result = await getJson('capabilities', {}, signal).catch(() => null)
               if (signal.aborted || result?.wsl !== true) return
               registration = chooser.register({
@@ -627,19 +653,17 @@ export function createWslClient(require) {
             } catch (error) {
               ctx.logger('dsh-wsl').warn('Could not register the WSL workspace provider', error)
             } finally {
-              checking = false
+              if (probe === controller) probe = undefined
             }
           }
-          const reset = ctx.on('connection/reset', recheck)
+          const reset = ctx.on('connection/reset', () => { clear(); return recheck() })
           if (typeof window !== 'undefined') window.addEventListener('focus', recheck)
           void recheck()
           return () => {
-            lifetime.abort()
+            disposed = true
             reset()
             if (typeof window !== 'undefined') window.removeEventListener('focus', recheck)
-            registration?.()
-            cache.distros = null
-            cache.lists.clear()
+            clear()
           }
         })
       },
