@@ -16,6 +16,8 @@
 | 发行版内的目录，例如 `/home/alex/project` | 使用 `\\wsl.localhost\Ubuntu\home\alex\project` 这样的 UNC 路径访问 |
 | Windows 盘符挂载目录，例如 `/mnt/c/work/site` | 默认映射回 `C:\work\site`。插件记住所选发行版，让该工作区的用户终端仍能在对应的 Linux 路径启动 |
 
+插件遵循发行版的 `[automount] root` 和 `enabled` 设置。为兼容已有工作区，挂载盘的发行版映射保存在 `~/.dsh-ssh/wsl-folders.json`，可通过 `DSH_SSH_DATA_DIR` 指定绝对目录，不需要安装 SSH 插件。同一路径以最后一次 WSL 选择为准，子目录沿用最近一级的映射。
+
 **看不到「WSL 文件夹」？** 检查两个插件的启用状态，并确认 DSH Host 运行在 Windows 上。默认仅允许本机访问 WSL 路由。如果入口可见但发行版列表为空，请用运行 DSH 的 Windows 账户再次执行 `wsl.exe --list --verbose`。
 
 ## Host 配置
@@ -25,13 +27,13 @@
 | `terminal` | `true` | 让 WSL 工作区的用户终端进入对应发行版 |
 | `write` | `true` | 适配 DSH 在 WSL 共享路径上的文件写入、编辑和移动 |
 | `paths` | `true` | 修复当前 WSL 工作区内不完整的 UNC 路径写法 |
-| `remote` | `false` | 默认限制为回环访问。设为 `true` 允许通过网络访问，仍要求通过 DSH 所有者身份验证 |
+| `remote` | `false` | 设为 `true` 允许通过 DSH 所有者身份验证的远程连接浏览目录。Windows 系统对话框仍限本机桌面版使用 |
 
 默认配置见 [插件配置](cordis.patch.yml)。本插件基于 LyuYuxin 的 `dsh-wsl-folder` 适配，保留上游 MIT 许可。[上游来源与改动](vendor/wsl/UPSTREAM.md) · [上游许可证](vendor/wsl/LICENSE)
 
 ## 开发与发布
 
-兼容 DSH `>=0.2.2-rc.5 <0.3.0`。开发使用 Node.js 22+。在仓库根目录运行以下命令，生成浏览器入口并检查客户端与 Host 源码的语法。
+兼容 DSH `>=0.2.2-rc.5 <0.3.0`。开发使用 Node.js 22+。修改 `client/wsl.js` 后重新生成 `client.js`。`npm run check` 核对已生成的入口，运行回归测试并预览 npm 包内容。`npm test` 仅运行测试，不会启动 WSL。
 
 ```sh
 npm install
@@ -39,4 +41,4 @@ npm run build:client
 npm run check
 ```
 
-维护者提交新版本和生成的 `client.js` 后，推送与包版本匹配的 `v<版本号>` 标签。GitHub Actions 使用仓库 Secret `NPM_TOKEN` 发布公开的 scoped 包。[发布工作流](.github/workflows/publish.yml) · [MIT 许可证](LICENSE)
+维护者提交新版本和生成的 `client.js` 后，推送与包版本匹配的 `v<版本号>` 标签。GitHub Actions 使用仓库 Secret `NPM_TOKEN` 发布公开的 scoped 包。[发布工作流](https://github.com/muou000/dsh-wsl/blob/main/.github/workflows/publish.yml) · [MIT 许可证](LICENSE)

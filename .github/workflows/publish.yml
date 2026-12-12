@@ -15,12 +15,11 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      - run: npm install
-      - run: npm run build:client
-      - run: npm run check
       - name: Verify tag version
         if: github.ref_type == 'tag'
         run: test "$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME#v}"
+      - run: npm install --ignore-scripts --no-package-lock
+      - run: npm run check
       - run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
