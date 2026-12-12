@@ -14,6 +14,7 @@ export const name = 'dsh-ssh-wsl'
 export const ROUTE = '/api/dsh-ssh/wsl'
 const UNC_HOST = 'wsl.localhost'
 const MAX_ENTRIES = 2000
+const directoryOrder = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
 // A distribution name is one path segment of a UNC share and one argv of `wsl.exe`; `.`/`..` are
 // legal characters but can never name a distribution, and would turn the path into traversal.
 const DISTRO_NAME = /^(?!\.{1,2}$)[A-Za-z0-9._-]{1,128}$/
@@ -111,19 +112,19 @@ export function parseLxss(text) {
     const distroName = /DistributionName\s+REG_SZ\s+([^\r\n]+)/i.exec(block)?.[1]?.trim()
     if (guid === undefined || distroName === undefined || !DISTRO_NAME.test(distroName)) continue
     const version = Number.parseInt(/\bVersion\s+REG_DWORD\s+(0x[0-9a-f]+)/i.exec(block)?.[1] ?? '0x2', 16)
-    const uid = Number.parseInt(/DefaultUid\s+REG_DWORD\s+(0x[0-9a-f]+)/i.exec(block)?.[1] ?? '0x0', 16)
-    distros.push({ name: distroName, default: guid === defaultGuid, version, uid })
+    const uid = /DefaultUid\s+REG_DWORD\s+(0x[0-9a-f]+)/i.exec(block)?.[1]
+    distros.push({ name: distroName, default: guid === defaultGuid, version, uid: uid === undefined ? undefined : Number(uid) })
   }
   return distros
 }
 
-async function distrosFromWslExe() {
-  const text = await run(wslExe(), ['-l', '-v'], 20_000)
+export function parseWslList(text) {
   const distros = []
   for (const raw of text.split(/\r?\n/)) {
-    const match = /^\s*(\*)?\s*(\S+)\s+(\S+)\s+(\d+)\s*$/.exec(raw)
+    // The localized state column can contain spaces.
+    const match = /^\s*(\*)?\s*(\S+)\s+.+?\s+(\d+)\s*$/.exec(raw)
     if (match === null || !DISTRO_NAME.test(match[2])) continue
-    distros.push({ name: match[2], default: match[1] === '*', version: Number(match[4]), uid: undefined })
+    distros.push({ name: match[2], default: match[1] === '*', version: Number(match[3]), uid: undefined })
   }
   return distros
 }
@@ -135,15 +136,16 @@ function listDistros() {
   const value = run(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'reg.exe'), ['query', LXSS_KEY, '/s'], 10_000)
     .then(parseLxss)
     .catch(() => [])
-    .then((found) => (found.length > 0 ? found : distrosFromWslExe()))
+    .then(found => found.length ? found : run(wslExe(), ['-l', '-v'], 20_000).then(parseWslList))
   distroCache = { at: Date.now(), value }
-  value.catch(() => { distroCache = undefined })
+  const invalidate = () => { if (distroCache?.value === value) distroCache = undefined }
+  value.then(found => { if (!found.length) invalidate() }, invalidate)
   return value
 }
 
 // ── home directory ─────────────────────────────────────────────────────────────
 
-const homeCache = new Map()
+const pendingHomes = new Map()
 
 /** INI comment stripping that respects quoted values (`command = "a; b"` keeps the semicolon). */
 function stripIniComment(line) {
@@ -253,11 +255,11 @@ async function resolveHome(distro) {
 }
 
 function homeOf(distro) {
-  let pending = homeCache.get(distro)
+  // Share concurrent reads, but don't pin the default user's home for the Host's lifetime.
+  let pending = pendingHomes.get(distro)
   if (pending === undefined) {
-    pending = resolveHome(distro)
-    homeCache.set(distro, pending)
-    pending.catch(() => homeCache.delete(distro))
+    pending = resolveHome(distro).finally(() => pendingHomes.delete(distro))
+    pendingHomes.set(distro, pending)
   }
   return pending
 }
@@ -318,7 +320,7 @@ async function listDirectory(distro, linuxPath) {
     if (windowsDrive !== undefined || errorCode(error) !== 'denied') throw new RouteError(errorCode(error), String(error?.message ?? error))
     names = await namesFromDistribution(distro, linuxPath)
   }
-  names.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true }))
+  names.sort(directoryOrder.compare)
   const entries = names.slice(0, MAX_ENTRIES).map((entry) => ({
     name: entry,
     path: linuxPath === '/' ? `/${entry}` : `${linuxPath}/${entry}`,
