@@ -41,4 +41,6 @@ npm run build:client
 npm run check
 ```
 
-维护者提交新版本和生成的 `client.js` 后，推送与包版本匹配的 `v<版本号>` 标签。GitHub Actions 使用仓库 Secret `NPM_TOKEN` 发布公开的 scoped 包。[发布工作流](https://github.com/muou000/dsh-wsl/blob/main/.github/workflows/publish.yml) · [MIT 许可证](LICENSE)
+维护者提交新版本和生成的 `client.js` 后，推送与包版本匹配的 `v<版本号>` 标签。GitHub Actions 通过 [npm Trusted Publishing（OIDC）](https://docs.npmjs.com/trusted-publishers) 发布公开包并生成来源证明，无需长期 npm 令牌。
+
+在 npm 包设置中选择 GitHub Actions，指定所有者 `muou000`、仓库 `dsh-wsl`、工作流文件 `publish.yml`，环境留空，允许 `npm publish`。[发布工作流](https://github.com/muou000/dsh-wsl/blob/main/.github/workflows/publish.yml) · [MIT 许可证](LICENSE)
