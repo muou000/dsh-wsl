@@ -5,20 +5,11 @@ window.__ModuleLoader__.load({
     const h = React.createElement
     const NS = 'dshSshWsl'
     const ROUTE = 'api/dsh-ssh/wsl'
-    const HOLES = ['sidebar.workspaces.directoryFlow', 'conversation.hero.workspace.directoryFlow', 'workspace.picker.directoryFlow']
-    const RECENT_KEY = 'dsh-ssh.wsl.recent'
     const DISTRO_KEY = 'dsh-ssh.wsl.distro'
 
     const zh = {
-      title: '添加工作区',
-      chooseHint: '要添加的文件夹在哪里？',
-      windows: 'Windows 文件夹',
-      windowsDesc: '选择 Windows 主机上的目录',
-      newFolder: '新建文件夹',
-      folderName: '文件夹名称',
       wsl: 'WSL 文件夹',
       wslDesc: '在已安装的 WSL 发行版中选择文件夹',
-      recent: '最近的 WSL 位置',
       wslTitle: '选择 WSL 目录',
       distro: '发行版',
       chooseDistro: '选择 WSL 发行版',
@@ -47,9 +38,6 @@ window.__ModuleLoader__.load({
       close: '关闭',
       open: '打开',
       adding: '正在添加…',
-      tipTitle: '使用提示',
-      tipTerminal: 'WSL 工作区里打开的侧栏终端会直接进入发行版，起始目录就是工作区。',
-      tipAgent: 'agent 通过 \\\\wsl.localhost 共享读写文件；需要 Linux 命令时让它调用 wsl.exe。',
       browseHint: '点文件夹进入下一级，点铅笔可直接输入路径，选好后点「打开」。',
       'error.not-found': '目录不存在',
       'error.denied': '没有权限读取这个目录',
@@ -60,15 +48,8 @@ window.__ModuleLoader__.load({
       'error.generic': '出错了',
     }
     const en = {
-      title: 'Add workspace',
-      chooseHint: 'Where is the folder you want to add?',
-      windows: 'Windows folder',
-      windowsDesc: 'Choose a directory on the Windows host',
-      newFolder: 'New folder',
-      folderName: 'Folder name',
       wsl: 'WSL folder',
       wslDesc: 'Choose a folder in an installed WSL distribution',
-      recent: 'Recent WSL locations',
       wslTitle: 'Select WSL directory',
       distro: 'Distribution',
       chooseDistro: 'Choose a WSL distribution',
@@ -97,9 +78,6 @@ window.__ModuleLoader__.load({
       close: 'Close',
       open: 'Open',
       adding: 'Adding…',
-      tipTitle: 'Tips',
-      tipTerminal: 'Sidebar terminals in a WSL workspace open inside the distribution, starting in the workspace.',
-      tipAgent: 'The agent reads and writes files through the \\\\wsl.localhost share; ask it to call wsl.exe for Linux commands.',
       browseHint: 'Click a folder to enter it, or the pencil to type a path, then click Open.',
       'error.not-found': 'The directory does not exist',
       'error.denied': 'Permission denied',
@@ -119,29 +97,16 @@ window.__ModuleLoader__.load({
 .dwf-dialog:focus{outline:none}
 @keyframes dwf-enter{0%{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.dwf-mask:after,.dwf-dialog{animation:none}}
-.dwf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:22px 14px 4px 24px}
 .dwf-title{flex:1;min-width:0;margin:0;font-size:16px;line-height:24px;font-weight:510;color:var(--dsw-alias-label-primary)}
 .dwf-iconbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:none;border-radius:var(--dsw-radius-sm);background:transparent;cursor:pointer;color:var(--dsw-alias-label-secondary)}
 .dwf-iconbtn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
 .dwf-iconbtn:disabled{opacity:.4;cursor:not-allowed}
 .dwf-iconbtn:focus-visible,.dwf-item:focus-visible,.dwf-row:focus-visible,.dwf-crumb:focus-visible,.dwf-btn:focus-visible,.dwf-select:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:-2px}
-.dwf-desc{margin:0;padding:0 24px;font-size:14px;line-height:22px;color:var(--dsw-alias-label-secondary)}
-.dwf-menu{display:flex;flex-direction:column;padding:12px 16px 12px}
 .dwf-item{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:8px;border:none;border-radius:var(--dsw-radius-md);background:transparent;cursor:pointer;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);text-align:left}
 .dwf-item:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
 .dwf-item:disabled{opacity:.4;cursor:not-allowed}
 .dwf-item-icon{display:inline-flex;flex:none;width:20px;height:20px;align-items:center;justify-content:center;color:var(--dsw-alias-menu-icon,var(--dsw-alias-label-secondary))}
-.dwf-item-text{display:flex;flex-direction:column;min-width:0;flex:1}
 .dwf-item-title{font-size:14px;line-height:22px;font-weight:500}
-.dwf-item-sub,.dwf-item-mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
-.dwf-item-mono{font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary)}
-.dwf-item-tag{flex:none;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}
-.dwf-label{padding:6px 8px;margin-top:4px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary)}
-.dwf-sep{height:.5px;margin:3px 2px;background:var(--dsw-alias-border-l2)}
-.dwf-tip{display:flex;gap:8px;margin:0 24px 20px;padding:10px 12px;border-radius:var(--dsw-radius-md);background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-secondary);font-size:12px;line-height:18px}
-.dwf-tip-icon{flex:none;display:inline-flex;margin-top:1px;color:var(--dsw-alias-label-tertiary)}
-.dwf-tip-body{display:flex;flex-direction:column;gap:2px;min-width:0}
-.dwf-tip-title{font-weight:500;color:var(--dsw-alias-label-primary)}
 .dwf-hint{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-tertiary)}
 .dwf-error{padding:4px 8px;font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary);word-break:break-word}
 .dwf-browser{width:min(680px,100%);height:min(500px,100dvh - 32px);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2)}
@@ -213,26 +178,13 @@ window.__ModuleLoader__.load({
     const stroke = { stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round', strokeLinejoin: 'round' }
     const IconFolder = (size = 16) => svg(size, h('path', { d: 'M2 4.5A1.5 1.5 0 0 1 3.5 3h2.8l1.4 1.5h4.8A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z', ...stroke }))
     const IconTerminal = (size = 16) => svg(size, h('rect', { x: 1.75, y: 2.75, width: 12.5, height: 10.5, rx: 2, ...stroke }), h('path', { d: 'M4.5 6.5 6.5 8l-2 1.5M8.5 10h3', ...stroke }))
-    const IconWindows = (size = 16) => svg(size, h('path', { d: 'M2.5 3.8 7 3.2v4.3H2.5zM8.2 3 13.5 2.3v5.2H8.2zM2.5 8.5H7v4.3l-4.5-.6zM8.2 8.5h5.3v5.2L8.2 13z', fill: 'currentColor' }))
     const IconChevron = (size = 14) => svg(size, h('path', { d: 'm6 4 4 4-4 4', ...stroke }))
     const IconBack = (size = 16) => svg(size, h('path', { d: 'm10 4-4 4 4 4', ...stroke }))
     const IconClose = (size = 16) => svg(size, h('path', { d: 'm4 4 8 8M12 4l-8 8', ...stroke }))
     const IconEdit = (size = 14) => svg(size, h('path', { d: 'M10.5 3.2 12.8 5.5 6 12.3 3.3 12.7 3.7 10z', ...stroke }))
     const IconCheck = (size = 14) => svg(size, h('path', { d: 'm3.5 8.5 3 3 6-7', ...stroke }))
-    const IconInfo = (size = 14) => svg(size, h('circle', { cx: 8, cy: 8, r: 6, ...stroke }), h('path', { d: 'M8 7.2v3.6M8 5.2v.1', ...stroke }))
-    const IconClock = (size = 16) => svg(size, h('circle', { cx: 8, cy: 8, r: 5.75, ...stroke }), h('path', { d: 'M8 5v3.2l2 1.3', ...stroke }))
 
     // ── small helpers ──────────────────────────────────────────────────────────────
-    function createStore() {
-      let state = null
-      const listeners = new Set()
-      return {
-        get: () => state,
-        set(next) { state = next; for (const listener of [...listeners]) listener() },
-        subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener) } },
-      }
-    }
-
     function readJson(key, fallback) {
       try {
         const raw = globalThis.localStorage?.getItem(key)
@@ -242,16 +194,6 @@ window.__ModuleLoader__.load({
     function writeJson(key, value) {
       try { globalThis.localStorage?.setItem(key, JSON.stringify(value)) } catch { /* storage unavailable */ }
     }
-    function rememberRecent(entry) {
-      const stored = readJson(RECENT_KEY, [])
-      const list = (Array.isArray(stored) ? stored : [])
-        .filter((item) => item && typeof item.distro === 'string' && typeof item.path === 'string')
-        .filter((item) => !(item.distro === entry.distro && item.path === entry.path))
-      list.unshift({ distro: entry.distro, path: entry.path })
-      writeJson(RECENT_KEY, list.slice(0, 5))
-      writeJson(DISTRO_KEY, entry.distro)
-    }
-
     async function getJson(route, params, signal) {
       const query = new URLSearchParams(params || {}).toString()
       return requestJson(`${ROUTE}/${route}${query ? `?${query}` : ''}`, { headers: { accept: 'application/json' }, signal })
@@ -283,17 +225,24 @@ window.__ModuleLoader__.load({
 
     // Page-lifetime caches: reopening the dialog or stepping back lands instantly, and every
     // cached view is revalidated in the background.
-    const cache = { distros: null, homes: new Map(), lists: new Map() }
+    const cache = { distros: null, lists: new Map() }
     const listKey = (distro, path) => `${distro}\u0000${path}`
     function fetchDistros(signal) {
       return getJson('distros', {}, signal).then((r) => { signal?.throwIfAborted(); cache.distros = Array.isArray(r.distros) ? r.distros : []; return cache.distros })
     }
     function fetchHome(distro, signal) {
-      // Always revalidate: a distribution's default user (and so its home) can change between runs.
-      return getJson('home', { distro }, signal).then((r) => { signal?.throwIfAborted(); const home = r.home || '/'; cache.homes.set(distro, home); return home })
+      return getJson('home', { distro }, signal).then(r => r.home || '/')
     }
     function fetchList(distro, path, signal) {
-      return getJson('list', { distro, path }, signal).then((r) => { signal?.throwIfAborted(); cache.lists.set(listKey(distro, r.path), r); return r })
+      return getJson('list', { distro, path }, signal).then(result => {
+        signal.throwIfAborted()
+        const key = listKey(distro, result.path)
+        cache.lists.delete(key)
+        cache.lists.set(key, result)
+        // Each folder may contain 2,000 rows. Keep only the last 16 visits.
+        if (cache.lists.size > 16) cache.lists.delete(cache.lists.keys().next().value)
+        return result
+      })
     }
     function preferredDistro(list) {
       const remembered = readJson(DISTRO_KEY, '')
@@ -331,141 +280,12 @@ window.__ModuleLoader__.load({
         }, children))
     }
 
-    // ── hole occupant: bridges the owner's flow conversation into the store ─────────
-    let requestSeq = 0
-    function FlowBridge(props) {
-      const { open, busy, store, hole } = props
-      const latest = React.useRef(props)
-      latest.current = props
-      const token = React.useRef(null)
-
-      React.useEffect(() => {
-        if (!open) {
-          if (token.current !== null && store.get()?.token === token.current) store.set(null)
-          token.current = null
-          return
-        }
-        if (token.current !== null) return
-        const mine = ++requestSeq
-        token.current = mine
-        // If the independently switchable Host row was disabled, drop this occupant. DSH's
-        // ordinary picker receives the still-open request and handles it as usual.
-        props.recheck().then(enabled => {
-          if (enabled && token.current === mine) store.set({ token: mine, hole, busy: !!latest.current.busy, owner: latest })
-        })
-      }, [open])
-
-      React.useEffect(() => {
-        const current = store.get()
-        if (current !== null && current.token === token.current && current.busy !== !!busy) store.set({ ...current, busy: !!busy })
-      }, [busy])
-
-      React.useEffect(() => () => {
-        if (token.current !== null && store.get()?.token === token.current) store.set(null)
-        token.current = null
-      }, [])
-      return null
-    }
-
-    // ── overlay ────────────────────────────────────────────────────────────────────
-    function PickerOverlay(props) {
-      const request = React.useSyncExternalStore(props.store.subscribe, props.store.get, props.store.get)
-      if (request === null) return null
-      return h(React.Fragment, null,
-        h('style', null, CSS),
-        h(PickerFlow, { key: request.token, request, t: props.tf, picker: props.picker }))
-    }
-
-    function PickerFlow({ request, t, picker, initialView = 'choose', inline = false }) {
-      const [view, setView] = React.useState(initialView)
-      const [nativeError, setNativeError] = React.useState(null)
-      const [picking, setPicking] = React.useState(false)
-      const [pickError, setPickError] = React.useState(null)
-      const lifetime = React.useRef(null)
-      React.useEffect(() => {
-        const controller = new AbortController()
-        lifetime.current = controller
-        return () => controller.abort()
-      }, [])
-      const owner = request.owner
-      const busy = owner.current.busy || request.busy || picking
-      React.useLayoutEffect(() => {
-        if (!inline || !picking) return
-        const onBusyChange = owner.current.onBusyChange
-        onBusyChange?.(true)
-        return () => onBusyChange?.(false)
-      }, [inline, picking, owner])
-
-      const cancel = () => { if (!busy) owner.current.onCancel() }
-      const pickWindows = () => {
-        if (picker.kind === 'browse') { setView('windows'); return }
-        const signal = lifetime.current.signal
-        setView('native')
-        setNativeError(null)
-        Promise.resolve().then(() => picker.pick()).then((path) => {
-          if (signal.aborted) return
-          if (path === null || path === undefined) owner.current.onCancel()
-          else owner.current.onPicked(path)
-        }, (reason) => {
-          if (signal.aborted) return
-          setView('choose')
-          setNativeError(reason instanceof Error ? reason.message : String(reason))
-        })
-      }
-      // The Host decides what to register: a \\wsl.localhost path, or the real Windows path of a
-      // folder on a Windows drive mounted into the distribution (/mnt/<drive>/...).
-      const pickWsl = (distro, path) => {
-        setPicking(true)
-        setPickError(null)
-        const signal = lifetime.current.signal
-        postJson('pick', { distro, path }, signal).then((result) => {
-          if (signal.aborted) return
-          if (typeof result?.target !== 'string' || !result.target) throw Object.assign(new Error(), { code: 'invalid-selection' })
-          rememberRecent({ distro, path })
-          owner.current.onPicked(result.target)
-          setPicking(false)
-        }).catch((reason) => {
-          if (signal.aborted) return
-          setPicking(false)
-          setPickError(reason)
-        })
-      }
-      const errorText = pickError ? describeError(t, pickError) : nativeError
-
-      // The native chooser is a separate window, exactly as with DSH's own button.
-      if (view === 'native') return null
-      if (view === 'windows') return h(WslBrowser, { t, busy, hostPicker: picker, onBack: () => setView('choose'), onCancel: cancel, onPick: (_, path) => owner.current.onPicked(path) })
-      if (view === 'wsl') return h(WslBrowser, { t, busy, inline, picking, onNavigate: () => setPickError(null), pickError: pickError ? describeError(t, pickError) : null, onBack: initialView === 'wsl' ? owner.current.onBack : () => { setPickError(null); setView('choose') }, onCancel: cancel, onPick: pickWsl })
-      return h(ChooseDialog, { t, busy, nativeError: errorText, onWindows: pickWindows, onWsl: () => { setPickError(null); setView('wsl') }, onRecent: pickWsl, onCancel: cancel })
-    }
-
-    function WslProvider(props) {
-      const owner = React.useRef(props)
-      owner.current = props
-      const request = React.useMemo(() => ({ token: ++requestSeq, busy: false, owner }), [])
-      return h(React.Fragment, null, h('style', null, CSS), h(PickerFlow, { request, t: props.t, picker: { kind: 'browse' }, initialView: 'wsl', inline: props.inline }))
-    }
-    WslProvider.selfFramed = true
-
-    function NativeWslProvider(props) {
-      const { t } = props
+    function useWslPick(props) {
       const owner = React.useRef(props)
       owner.current = props
       const pending = React.useRef(null)
-      const [distros, setDistros] = React.useState(cache.distros)
-      const [revision, setRevision] = React.useState(0)
-      const [loadError, setLoadError] = React.useState(null)
-      const [pickError, setPickError] = React.useState(null)
       const [opening, setOpening] = React.useState(null)
-
-      React.useEffect(() => {
-        const controller = new AbortController()
-        setLoadError(null)
-        fetchDistros(controller.signal).then(setDistros, error => {
-          if (!controller.signal.aborted) setLoadError(error)
-        })
-        return () => controller.abort()
-      }, [revision])
+      const [pickError, setPickError] = React.useState(null)
       React.useEffect(() => () => {
         if (pending.current) {
           pending.current.abort()
@@ -473,7 +293,7 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
-      async function openDistro(distro, row) {
+      async function pick(distro, { path, row }) {
         if (owner.current.busy || pending.current) return
         const controller = new AbortController()
         pending.current = controller
@@ -482,12 +302,14 @@ window.__ModuleLoader__.load({
         setPickError(null)
         let adopted = false
         try {
-          const result = await postJson('pick-native', { distro }, controller.signal, { 'x-dsh-wsl-desktop': '1' })
-          if (controller.signal.aborted || result?.target === null) return
-          if (typeof result?.target !== 'string' || !result.target || typeof result.path !== 'string' || !result.path.startsWith('/')) {
+          const result = row
+            ? await postJson('pick-native', { distro }, controller.signal, { 'x-dsh-wsl-desktop': '1' })
+            : await postJson('pick', { distro, path }, controller.signal)
+          if (controller.signal.aborted || (row && result?.target === null)) return
+          if (typeof result?.target !== 'string' || !result.target || (row && (typeof result.path !== 'string' || !result.path.startsWith('/')))) {
             throw Object.assign(new Error(), { code: 'invalid-selection' })
           }
-          rememberRecent({ distro, path: result.path })
+          writeJson(DISTRO_KEY, distro)
           owner.current.onPicked(result.target)
           adopted = true
         } catch (error) {
@@ -497,12 +319,41 @@ window.__ModuleLoader__.load({
           if (!controller.signal.aborted) {
             setOpening(null)
             owner.current.onBusyChange?.(false)
-            if (!adopted && row.isConnected && row.ownerDocument.activeElement === row.ownerDocument.body) row.focus()
+            if (!adopted && row?.isConnected && row.ownerDocument.activeElement === row.ownerDocument.body) row.focus()
           }
         }
       }
+      return { pick, opening, pickError, clearError: () => setPickError(null) }
+    }
 
-      const busy = opening || props.busy
+    function WslProvider(props) {
+      const { t, inline, onBack, onCancel } = props
+      const { pick, opening, pickError, clearError } = useWslPick(props)
+      const picking = opening !== null
+      const busy = props.busy || picking
+      return h(React.Fragment, null, h('style', null, CSS), h(WslBrowser, {
+        t, busy, inline, picking, onBack, onCancel: () => { if (!busy) onCancel() },
+        onNavigate: clearError, pickError: describeError(t, pickError), onPick: (distro, path) => pick(distro, { path }),
+      }))
+    }
+
+    function NativeWslProvider(props) {
+      const { t } = props
+      const { pick, opening, pickError, clearError } = useWslPick(props)
+      const [distros, setDistros] = React.useState(cache.distros)
+      const [revision, setRevision] = React.useState(0)
+      const [loadError, setLoadError] = React.useState(null)
+
+      React.useEffect(() => {
+        const controller = new AbortController()
+        setLoadError(null)
+        fetchDistros(controller.signal).then(setDistros, error => {
+          if (!controller.signal.aborted) setLoadError(error)
+        })
+        return () => controller.abort()
+      }, [revision])
+
+      const busy = opening !== null || props.busy
       return h('div', { className: 'dwf-inline' },
         h('style', null, CSS),
         distros?.length ? h('p', { className: 'dwf-hint' }, t('nativeHint')) : null,
@@ -513,12 +364,12 @@ window.__ModuleLoader__.load({
         distros?.length === 0 && !loadError ? h('div', { className: 'dwf-status' }, t('noDistro')) : null,
         loadError || distros?.length === 0 ? h('button', {
           type: 'button', className: 'dwf-btn dwf-btn-outline dwf-retry', disabled: busy,
-          onClick: () => { setDistros(null); setRevision(value => value + 1) },
+          onClick: () => { clearError(); setDistros(null); setRevision(value => value + 1) },
         }, t('retry')) : null,
         distros?.length ? h('ul', { className: 'dwf-native-list' }, distros.map(distro =>
           h('li', { key: distro.name }, h('button', {
             type: 'button', className: 'dwf-item dwf-native-row', 'aria-disabled': Boolean(busy),
-            title: distro.name, onClick: event => openDistro(distro.name, event.currentTarget),
+            title: distro.name, onClick: event => pick(distro.name, { row: event.currentTarget }),
           },
           h('span', { className: 'dwf-item-icon dwf-native-icon' }, IconTerminal(16)),
           h('span', { className: 'dwf-native-copy' },
@@ -528,72 +379,22 @@ window.__ModuleLoader__.load({
           h('span', { className: 'dwf-chev' }, IconChevron()))))) : null)
     }
 
-    function ChooseDialog({ t, busy, nativeError, onWindows, onWsl, onRecent, onCancel }) {
-      const cardRef = React.useRef(null)
-      const firstRef = React.useRef(null)
-      const recents = React.useMemo(() => {
-        const stored = readJson(RECENT_KEY, [])
-        return (Array.isArray(stored) ? stored : [])
-          .filter((item) => item && typeof item.distro === 'string' && typeof item.path === 'string')
-      }, [])
-      React.useEffect(() => { (firstRef.current || cardRef.current)?.focus() }, [])
-      const item = (key, icon, title, sub, onClick, ref) => h('button', {
-        key, ref, type: 'button', className: 'dwf-item', onClick, disabled: busy,
-      },
-      h('span', { className: 'dwf-item-icon' }, icon),
-      h('span', { className: 'dwf-item-text' },
-        h('span', { className: 'dwf-item-title' }, title),
-        h('span', { className: 'dwf-item-sub' }, sub)))
-      return h(Frame, {
-        cardRef, label: t('title'), onDismiss: onCancel, onKeyDown: useDialogKeys(cardRef, onCancel),
-      },
-      h('div', { className: 'dwf-head' },
-        h('h2', { className: 'dwf-title' }, t('title')),
-        h('button', { type: 'button', className: 'dwf-iconbtn', 'aria-label': t('close'), title: t('close'), onClick: onCancel, disabled: busy }, IconClose())),
-      h('p', { className: 'dwf-desc' }, busy ? t('adding') : t('chooseHint')),
-      h('div', { className: 'dwf-menu' },
-        item('windows', IconWindows(16), t('windows'), t('windowsDesc'), onWindows),
-        item('wsl', IconTerminal(18), t('wsl'), t('wslDesc'), onWsl, firstRef),
-        nativeError ? h('div', { className: 'dwf-error', role: 'alert' }, nativeError) : null,
-        recents.length > 0 ? h('div', { className: 'dwf-sep' }) : null,
-        recents.length > 0 ? h('div', { className: 'dwf-label' }, t('recent')) : null,
-        recents.map((entry) => h('button', {
-          key: `${entry.distro}:${entry.path}`, type: 'button', className: 'dwf-item', disabled: busy,
-          title: `${entry.distro}: ${entry.path}`, onClick: () => onRecent(entry.distro, entry.path),
-        },
-        h('span', { className: 'dwf-item-icon' }, IconClock(14)),
-        h('span', { className: 'dwf-item-mono' }, entry.path),
-        h('span', { className: 'dwf-item-tag' }, entry.distro)))),
-      h('div', { className: 'dwf-tip', role: 'note' },
-        h('span', { className: 'dwf-tip-icon' }, IconInfo(14)),
-        h('span', { className: 'dwf-tip-body' },
-          h('span', { className: 'dwf-tip-title' }, t('tipTitle')),
-          h('span', null, t('tipTerminal')),
-          h('span', null, t('tipAgent')))))
-    }
-
     // A previous successful listing may stay visible while its replacement is pending or fails.
     // Only confirmed rows can be adopted. Keeping drafts active across blur avoids a stale click.
-    function selectionToOpen({ listing, distro, busy, loading, error, editing, folderName }) {
-      return listing && listing.distro === distro && !busy && !loading && !error && editing === null && folderName === null
+    function selectionToOpen({ listing, distro, busy, loading, error, editing }) {
+      return listing && listing.distro === distro && !busy && !loading && !error && editing === null
         ? listing : null
     }
 
-    function WslBrowser({ t, busy, picking, pickError, onBack, onCancel, onNavigate, onPick, hostPicker, inline }) {
+    function WslBrowser({ t, busy, picking, pickError, onBack, onCancel, onNavigate, onPick, inline }) {
       const cardRef = React.useRef(null)
       const listRef = React.useRef(null)
       const editButton = React.useRef(null)
       const restorePathFocus = React.useRef(false)
       const retry = React.useRef(null)
-      const [folderName, setFolderName] = React.useState(null)
-      const [distros, setDistros] = React.useState(hostPicker ? [{ name: 'Windows' }] : cache.distros)
-      const [distro, setDistro] = React.useState(() => (hostPicker ? 'Windows' : (!inline && cache.distros ? preferredDistro(cache.distros) : '')))
-      const [listing, setListing] = React.useState(() => {
-        if (inline || hostPicker || !cache.distros) return null
-        const d = preferredDistro(cache.distros)
-        const home = cache.homes.get(d)
-        return home === undefined ? null : cache.lists.get(listKey(d, home)) ?? null
-      })
+      const [distros, setDistros] = React.useState(cache.distros)
+      const [distro, setDistro] = React.useState('')
+      const [listing, setListing] = React.useState(null)
       const [loading, setLoading] = React.useState(false)
       const [error, setError] = React.useState(null)
       const [showHidden, setShowHidden] = React.useState(false)
@@ -630,13 +431,10 @@ window.__ModuleLoader__.load({
       const navigate = (name, target) => {
         if (!name) return
         setEditing(null)
-        const cached = !hostPicker && cache.lists.get(listKey(name, target))
+        const cached = cache.lists.get(listKey(name, target))
         if (cached) { setListing(cached); listRef.current?.scrollTo?.(0, 0) }
         const controller = begin(() => navigate(name, target))
-        const pending = hostPicker
-          ? hostPicker.list(target, controller.signal).then(result => ({ ...result, distro: name, target: result.path }))
-          : fetchList(name, target, controller.signal)
-        pending.then((result) => {
+        fetchList(name, target, controller.signal).then((result) => {
           if (controller.signal.aborted) return
           setListing(result)
           if (!cached) listRef.current?.scrollTo?.(0, 0)
@@ -647,7 +445,7 @@ window.__ModuleLoader__.load({
         const controller = begin()
         fetchHome(name, controller.signal).then((home) => {
           if (!controller.signal.aborted) navigate(name, home)
-        }, (reason) => { if (!controller.signal.aborted) navigate(name, '/'); else settle(controller, reason) })
+        }, () => { if (!controller.signal.aborted) navigate(name, '/') })
       }
 
       const loadDistros = () => {
@@ -655,11 +453,14 @@ window.__ModuleLoader__.load({
         fetchDistros(controller.signal).then((list) => {
           if (controller.signal.aborted) return
           setDistros(list)
-          if (inline || list.length === 0) { settle(controller); return }
+          if (!list.length) {
+            setDistro('')
+            setListing(null)
+          }
+          if (inline || !list.length) { settle(controller); return }
           const initial = preferredDistro(list)
           setDistro(initial)
-          if (listing !== null && listing.distro === initial) navigate(initial, listing.path)
-          else goHome(initial)
+          goHome(initial)
         }, (reason) => {
           if (controller.signal.aborted) return
           setDistros((current) => current ?? [])
@@ -669,8 +470,7 @@ window.__ModuleLoader__.load({
 
       React.useEffect(() => {
         if (!inline) cardRef.current?.focus()
-        if (hostPicker) navigate('Windows', undefined)
-        else loadDistros()
+        loadDistros()
         return () => inflight.current?.abort()
       }, [])
 
@@ -681,24 +481,15 @@ window.__ModuleLoader__.load({
         goHome(name)
       }
 
-      const entries = listing ? listing.entries.filter((entry) => showHidden || !entry.hidden) : []
-      const current = listing !== null && listing.distro === distro ? listing : null
-      const selected = selectionToOpen({ listing, distro, busy, loading, error, editing, folderName })
+      const current = listing?.distro === distro ? listing : null
+      const entries = current ? current.entries.filter(entry => showHidden || !entry.hidden) : []
+      const selected = selectionToOpen({ listing, distro, busy, loading, error, editing })
       const segments = current === null ? [] : current.path.split('/').filter(Boolean)
 
       const submitPath = () => {
         const target = (editing ?? '').trim()
         closePathEditor()
-        if (target) navigate(distro, hostPicker || target.startsWith('/') ? target : `/${target}`)
-      }
-
-      const createFolder = async () => {
-        if (folderName === null || !folderName.trim() || !current || busy || loading) return
-        const controller = begin()
-        try {
-          const path = await hostPicker.create(current.path, folderName.trim())
-          if (!controller.signal.aborted) { setFolderName(null); navigate(distro, path) }
-        } catch (error) { settle(controller, error) }
+        if (target) navigate(distro, target.startsWith('/') ? target : `/${target}`)
       }
 
       let body
@@ -717,7 +508,7 @@ window.__ModuleLoader__.load({
         h('span', { className: 'dwf-chev' }, IconChevron(14))))
       }
 
-      const crumbEntries = current?.crumbs ?? [{ name: '/', path: '/' }, ...segments.map((name, i) => ({ name, path: `/${segments.slice(0, i + 1).join('/')}` }))]
+      const crumbEntries = [{ name: '/', path: '/' }, ...segments.map((name, i) => ({ name, path: `/${segments.slice(0, i + 1).join('/')}` }))]
       const crumbs = current === null ? null : h(inline ? 'nav' : 'div', { className: 'dwf-trail', 'aria-label': inline ? t('pathBreadcrumbs') : undefined },
         crumbEntries.map((crumb, i) => h('span', { key: crumb.path, className: 'dwf-crumbseat' },
           i ? h('span', { className: 'dwf-chev' }, IconChevron(12)) : null,
@@ -726,11 +517,10 @@ window.__ModuleLoader__.load({
             onClick: () => navigate(distro, crumb.path), disabled: busy }, crumb.name))))
 
       const onKeyDown = useDialogKeys(cardRef, () => {
-        if (folderName !== null) { setFolderName(null); cardRef.current?.focus() }
-        else if (editing !== null) { setEditing(null); cardRef.current?.focus() } else onCancel()
+        if (editing !== null) { setEditing(null); cardRef.current?.focus() } else onCancel()
       })
 
-      const distroSelect = hostPicker ? null : h('select', {
+      const distroSelect = h('select', {
         className: 'dwf-select', value: distro, 'aria-label': t('distro'), title: t('distro'),
         disabled: busy || !distros?.length || (inline && !distro && loading),
         onChange: (event) => changeDistro(event.target.value),
@@ -757,7 +547,7 @@ window.__ModuleLoader__.load({
           h('button', {
             ref: editButton, type: 'button', className: 'dwf-editzone', 'aria-label': t('editPath'), title: t('editPath'),
             disabled: busy || !distro,
-            onClick: () => setEditing(hostPicker ? (current?.path ?? '') : (current === null || current.path === '/' ? '/' : `${current.path}/`)),
+            onClick: () => setEditing(current === null || current.path === '/' ? '/' : `${current.path}/`),
           }, IconEdit(14)))
 
       const results = h('div', { className: 'dwf-content' },
@@ -772,14 +562,9 @@ window.__ModuleLoader__.load({
           type: 'button', className: 'dwf-toggle', 'aria-pressed': showHidden,
           onClick: () => setShowHidden((value) => !value),
         }, showHidden ? IconCheck(14) : null, t('showHidden')),
-        hostPicker && current ? (folderName === null
-          ? h('button', { type: 'button', className: 'dwf-btn dwf-btn-outline', disabled: busy || loading, onClick: () => setFolderName('') }, t('newFolder'))
-          : h('form', { onSubmit: event => { event.preventDefault(); createFolder() } },
-            h('input', { autoFocus: true, 'aria-label': t('folderName'), value: folderName, onChange: event => setFolderName(event.target.value) }),
-            h('button', { type: 'submit', className: 'dwf-btn dwf-btn-outline', disabled: busy || loading || !folderName.trim() }, t('newFolder')))) : null,
-        inline ? null : h('span', { className: 'dwf-gap' }),
-        !inline && current ? h('span', { className: 'dwf-unc', title: current.target ?? current.unc }, busy ? t('adding') : (current.target ?? current.unc)) : null,
-        inline ? h('span', { className: 'dwf-gap' }) : h('button', { type: 'button', className: 'dwf-btn dwf-btn-outline', onClick: onCancel, disabled: busy }, t('cancel')),
+        h('span', { className: 'dwf-gap' }),
+        !inline && current ? h('span', { className: 'dwf-unc', title: current.target }, busy ? t('adding') : current.target) : null,
+        !inline && h('button', { type: 'button', className: 'dwf-btn dwf-btn-outline', onClick: onCancel, disabled: busy }, t('cancel')),
         h('button', {
           type: 'button', className: 'dwf-btn dwf-btn-primary', disabled: !selected,
           onClick: () => selected && onPick(selected.distro, selected.path),
@@ -797,11 +582,11 @@ window.__ModuleLoader__.load({
         picking ? h('div', { className: 'dwf-status', role: 'status' }, t('adding')) : null,
         distro ? actions : null)
 
-      return h(Frame, { className: 'dwf-browser', cardRef, label: t(hostPicker ? 'windows' : 'wslTitle'), onDismiss: onCancel, onKeyDown },
+      return h(Frame, { className: 'dwf-browser', cardRef, label: t('wslTitle'), onDismiss: onCancel, onKeyDown },
         h('div', { className: 'dwf-bhead' },
           h('div', { className: 'dwf-titlerow' },
             h('button', { type: 'button', className: 'dwf-iconbtn', 'aria-label': t('back'), title: t('back'), onClick: onBack, disabled: busy }, IconBack()),
-            h('h2', { className: 'dwf-title' }, t(hostPicker ? 'windows' : 'wslTitle')),
+            h('h2', { className: 'dwf-title' }, t('wslTitle')),
             distroSelect,
             h('button', { type: 'button', className: 'dwf-iconbtn', 'aria-label': t('close'), title: t('close'), onClick: onCancel, disabled: busy }, IconClose())),
           pathControl,
@@ -855,7 +640,6 @@ window.__ModuleLoader__.load({
             if (typeof window !== 'undefined') window.removeEventListener('focus', recheck)
             registration?.()
             cache.distros = null
-            cache.homes.clear()
             cache.lists.clear()
           }
         })
