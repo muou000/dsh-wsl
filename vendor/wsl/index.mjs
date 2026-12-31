@@ -1,5 +1,6 @@
 // Adapted from dsh-wsl-folder v1.1.1 (MIT, copyright 2026 lvyuxin).
 // See UPSTREAM.md for the pinned revision and DSH 0.2.2-rc.5 integration notes.
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { constants as fsConstants } from 'node:fs'
@@ -715,15 +716,41 @@ export function installWslWriteSupport(ctx, fs) {
     ctx.logger?.warn?.('dsh-ssh: the filesystem provider is not DSH\'s local filesystem; WSL write support is off')
     return () => {}
   }
-  // A per-call view of the instance: only `internals` differs, and every other member (locks,
-  // config) still resolves to the real instance through the prototype.
-  const onShare = (self, target) => (parseWslUnc(target?.targetKey) === undefined
-    ? self
-    : Object.create(self, { internals: { value: wslWriteInternals(self.internals), configurable: true, writable: true } }))
-  // moveFile publishes its destination. The sandbox subclass checks both paths before super.
-  const restores = ['writeText', 'editText', 'patchText', 'moveFile'].map(key =>
+  return patchWslPublication(proto)
+}
+
+export function patchWslPublication(proto) {
+  // DSH 0.4 captures the original instance in files. Scope its hooks to this
+  // async chain, including time spent waiting for the per-target lock.
+  const scope = new AsyncLocalStorage()
+  const active = new WeakMap()
+  async function publish(self, original, args) {
+    let state = active.get(self)
+    if (!state) {
+      const descriptor = Object.getOwnPropertyDescriptor(self, 'internals')
+      if (!descriptor?.configurable || !descriptor.writable) return original.apply(self, args)
+      state = { count: 0, descriptor }
+      Object.defineProperty(self, 'internals', {
+        configurable: true, enumerable: descriptor.enumerable,
+        get() { return scope.getStore() === state ? wslWriteInternals(descriptor.value) : descriptor.value },
+        set(value) { descriptor.value = value },
+      })
+      active.set(self, state)
+    }
+    state.count++
+    try { return await scope.run(state, () => original.apply(self, args)) }
+    finally {
+      if (--state.count === 0) {
+        Object.defineProperty(self, 'internals', state.descriptor)
+        active.delete(self)
+      }
+    }
+  }
+  const restores = ['writeText', 'writeBytes', 'editText', 'patchText', 'moveFile'].map(key =>
     patchMethod(proto, key, original => function (...args) {
-      return original.apply(onShare(this, args[key === 'moveFile' ? 1 : 0]), args)
+      const target = args[key === 'moveFile' ? 1 : 0]
+      if (!parseWslUnc(target?.targetKey)) return scope.run(undefined, () => original.apply(this, args))
+      return publish(this, original, args)
     }))
   return () => { for (const restore of restores.reverse()) restore() }
 }

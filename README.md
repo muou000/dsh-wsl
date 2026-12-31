@@ -33,7 +33,7 @@
 
 ## 开发与发布
 
-兼容 DSH `>=0.2.2-rc.5 <0.3.0 || >=0.3.0-rc.1 <0.4.0`，包括当前 DSH 0.3.0-rc.1 和 0.3.x。开发使用 Node.js 22+。修改 `client/wsl.js` 后重新生成 `client.js`。`npm run check` 核对已生成的入口，运行回归测试并预览 npm 包内容。`npm test` 仅运行测试，不会启动 WSL。
+兼容 DSH `>=0.2.2-rc.5 <0.3.0 || >=0.3.0-rc.1 <0.4.0 || >=0.4.0-rc.1 <0.5.0`，本次适配基于 DSH 0.4.1-alpha.1。开发使用 Node.js 22+。修改 `client/wsl.js` 后重新生成 `client.js`。`npm run check` 核对已生成的入口，运行回归测试并预览 npm 包内容。`npm test` 仅运行测试，不会启动 WSL。
 
 ```sh
 npm install
